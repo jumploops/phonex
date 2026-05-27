@@ -5,9 +5,9 @@ Database schema, client, health check, and local migration runner.
 ## Files
 
 ### `schema.ts`
-- Purpose: Drizzle table definitions for Milestone 1 persistence.
-- Key exports or entry points: `profiles`, `practiceSessions`, `ProfileRow`, `PracticeSessionRow`.
-- Important dependencies: `drizzle-orm/pg-core`.
+- Purpose: Drizzle table definitions for local persistence.
+- Key exports or entry points: `profiles`, `practiceSessions`, `words`, `activities`, row types.
+- Important dependencies: `drizzle-orm/pg-core`, shared `WordPlan` type.
 
 ### `client.ts`
 - Purpose: Shared Postgres pool and Drizzle client.
@@ -27,7 +27,7 @@ No child folders.
 
 - External dependencies: local Postgres.
 - Internal dependencies: root `drizzle/migrations` folder.
-- Important contracts: migrations are applied once and tracked in `schema_migrations`.
+- Important contracts: migrations are applied once and tracked in `schema_migrations`; activity rows snapshot `word_plan_json`.
 
 ## TODOs / Technical Debt
 

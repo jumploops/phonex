@@ -20,6 +20,9 @@ importers:
       '@fastify/cors':
         specifier: ^10.0.2
         version: 10.1.0
+      '@phonex/phonics':
+        specifier: workspace:*
+        version: link:../../packages/phonics
       '@phonex/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -81,6 +84,10 @@ importers:
         version: 6.4.2(@types/node@22.19.19)(tsx@4.22.3)
 
   packages/phonics:
+    dependencies:
+      '@phonex/shared':
+        specifier: workspace:*
+        version: link:../shared
     devDependencies:
       typescript:
         specifier: ^5.8.3

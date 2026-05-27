@@ -33,8 +33,8 @@ Vite React browser app for the local adult-tested practice shell.
 
 - External dependencies: browser fetch API.
 - Internal dependencies: Fastify API under `/api` and `/health`.
-- Important contracts: local session ID is persisted in `localStorage` under `phonex.currentSessionId`.
+- Important contracts: local session ID is persisted in `localStorage` under `phonex.currentSessionId`; activity reads are made through the server API.
 
 ## TODOs / Technical Debt
 
-- [ ] Replace shell UI with the phonics word card in Milestone 2.
+- [ ] Revisit visual treatment after real TTS audio is available in Milestone 3.

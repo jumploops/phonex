@@ -1,4 +1,5 @@
 import type {
+  ActivityResponse,
   CreateDevProfileResponse,
   HealthResponse,
   SessionResponse,
@@ -45,4 +46,20 @@ export function createSession(profileId: string): Promise<SessionResponse> {
 
 export function getSession(sessionId: string): Promise<SessionResponse> {
   return request<SessionResponse>(`/api/sessions/${encodeURIComponent(sessionId)}`);
+}
+
+export function getCurrentActivity(sessionId: string): Promise<ActivityResponse> {
+  return request<ActivityResponse>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/activity`,
+  );
+}
+
+export function advanceActivity(sessionId: string): Promise<ActivityResponse> {
+  return request<ActivityResponse>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/activity/next`,
+    {
+      method: "POST",
+      body: JSON.stringify({}),
+    },
+  );
 }

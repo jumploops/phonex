@@ -1,13 +1,13 @@
 # phonics
 
-Placeholder package for deterministic phonics planning and progression logic.
+Deterministic phonics package for seed word plans and v0 progression helpers.
 
 ## Files
 
 ### `package.json`
 - Purpose: Package manifest and exports.
 - Key exports or entry points: `.`.
-- Important dependencies: TypeScript.
+- Important dependencies: TypeScript, `@phonex/shared`.
 
 ### `tsconfig.json`
 - Purpose: TypeScript build config for the phonics package.
@@ -17,14 +17,14 @@ Placeholder package for deterministic phonics planning and progression logic.
 ## Subfolders
 
 ### `src/` -> [`src.spec.md`](./src/src.spec.md)
-- Purpose: Phonics source placeholder.
+- Purpose: Seed word plans and validation helpers.
 
 ## Dependencies / Contracts
 
 - External dependencies: TypeScript.
-- Internal dependencies: None yet.
+- Internal dependencies: `@phonex/shared/phonics`.
 - Important contracts: This package should remain deterministic and must not call OpenAI.
 
 ## TODOs / Technical Debt
 
-- [ ] Implement seed word plans and progression in Milestone 2.
+- [ ] Revisit seed sequence size after adult testing.

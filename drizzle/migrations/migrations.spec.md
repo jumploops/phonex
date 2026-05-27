@@ -9,6 +9,11 @@ Ordered SQL migrations applied to local Postgres.
 - Key exports or entry points: `profiles`, `practice_sessions`, `practice_sessions_profile_id_idx`.
 - Important dependencies: local Postgres.
 
+### `0002_phonics_engine_word_card.sql`
+- Purpose: Creates seed word storage and activity history for deterministic v0 progression.
+- Key exports or entry points: `words`, `activities`, `activities_session_id_idx`, `activities_session_active_idx`.
+- Important dependencies: `practice_sessions`.
+
 ## Subfolders
 
 No child folders.

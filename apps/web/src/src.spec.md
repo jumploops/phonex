@@ -10,13 +10,13 @@ React source for the browser app shell.
 - Important dependencies: React DOM.
 
 ### `App.tsx`
-- Purpose: Main local practice shell.
+- Purpose: Main local practice screen with session startup, current activity loading, word card, blend slider, controls, and debug panel.
 - Key exports or entry points: `App`.
-- Important dependencies: API client, shared API types, browser local storage.
+- Important dependencies: API client, shared API and phonics types, browser local storage, Web Audio placeholder tones.
 
 ### `api.ts`
-- Purpose: Small browser API client for Milestone 1 endpoints.
-- Key exports or entry points: `getHealth`, `createDevProfile`, `createSession`, `getSession`.
+- Purpose: Small browser API client for local server endpoints.
+- Key exports or entry points: `getHealth`, `createDevProfile`, `createSession`, `getSession`, `getCurrentActivity`, `advanceActivity`.
 - Important dependencies: fetch, shared API types.
 
 ### `styles.css`
@@ -31,9 +31,9 @@ No child folders.
 ## Dependencies / Contracts
 
 - External dependencies: browser APIs.
-- Internal dependencies: server endpoints proxied by Vite.
-- Important contracts: the first screen is a working app surface, not a marketing page.
+- Internal dependencies: server endpoints proxied by Vite and shared activity payloads.
+- Important contracts: the first screen is a working practice surface, not a marketing page; slider steps map to backend-provided `blendSteps`.
 
 ## TODOs / Technical Debt
 
-- [ ] Add accessibility review after Milestone 2 introduces the word card and controls.
+- [ ] Add deeper accessibility review after audio and voice controls exist.

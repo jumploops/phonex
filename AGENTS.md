@@ -14,7 +14,7 @@ Top-level areas:
 - `apps/server/`: Fastify API server, local Postgres access, and local migrations.
 - `apps/web/`: Vite React browser app.
 - `packages/shared/`: Shared API schemas and TypeScript types.
-- `packages/phonics/`: Deterministic phonics engine package placeholder for Milestone 2.
+- `packages/phonics/`: Deterministic seed word plans and v0 phonics progression helpers.
 - `packages/prompts/`: Prompt builder package placeholder for later Realtime milestones.
 - `drizzle/`: SQL migrations for local Postgres.
 - `plan/`: Intent docs and milestone plans.
@@ -65,7 +65,7 @@ Use searchable spec markers when needed:
 | `apps/server/` | Fastify backend | TypeScript, Drizzle ORM, local Postgres |
 | `apps/web/` | Browser app | Vite, React, TypeScript |
 | `packages/shared/` | Shared API contracts | Zod schemas and TypeScript types |
-| `packages/phonics/` | Deterministic phonics engine | Placeholder until Milestone 2 |
+| `packages/phonics/` | Deterministic phonics engine | Seed word plans and progression helpers |
 | `packages/prompts/` | Prompt builders | Placeholder until Realtime milestones |
 | `drizzle/` | SQL migrations | Applied by `pnpm db:migrate` |
 | `data/` | Local generated runtime data | Generated files are not committed |
@@ -192,7 +192,7 @@ Before adding a user-facing route, stream, loader, job, or shared data read/writ
 - where authorization happens before data is read, written, or streamed
 - which records must be stamped with creator or acting identity
 
-Milestone 1 has no auth. It uses one explicit adult dev profile, `profile_dev_adult`, for local prototype data only.
+The current local prototype has no auth. It uses one explicit adult dev profile, `profile_dev_adult`, for local prototype data only.
 
 ---
 
@@ -214,13 +214,16 @@ Milestone 1 has no auth. It uses one explicit adult dev profile, `profile_dev_ad
 
 ### 6.3) API Surface
 
-Milestone 1 endpoints:
+Current local endpoints:
 
 ```text
 GET  /health
 POST /api/profiles/dev
 POST /api/sessions
 GET  /api/sessions/:sessionId
+GET  /api/sessions/:sessionId/activity
+POST /api/sessions/:sessionId/activity/next
+GET  /api/activities/:activityId
 POST /api/dev/reset
 ```
 
@@ -228,10 +231,12 @@ API responses serialize dates as ISO strings.
 
 ### 6.4) Data Model
 
-Milestone 1 tables:
+Current tables:
 
 - `profiles`
 - `practice_sessions`
+- `words`
+- `activities`
 - `schema_migrations`
 
 `profile_dev_adult` is the fixed adult local development profile.

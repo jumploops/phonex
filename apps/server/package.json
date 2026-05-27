@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@fastify/cors": "^10.0.2",
+    "@phonex/phonics": "workspace:*",
     "@phonex/shared": "workspace:*",
     "dotenv": "^16.4.7",
     "drizzle-orm": "^0.38.4",

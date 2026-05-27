@@ -1,13 +1,13 @@
 # src
 
-Source placeholder for future deterministic phonics logic.
+Source for deterministic seed word plans and v0 phonics helpers.
 
 ## Files
 
 ### `index.ts`
-- Purpose: Placeholder export proving package wiring.
-- Key exports or entry points: `phonicsPackageReady`.
-- Important dependencies: None.
+- Purpose: Defines supported v0 graphemes, seed word plans, seed sequence, and validation helpers.
+- Key exports or entry points: `seedWordSequence`, `seedWordPlans`, `seedWordPlanByNormalized`, `getSeedWordPlanByIndex`, `validateSeedWordPlans`.
+- Important dependencies: `@phonex/shared/phonics`.
 
 ## Subfolders
 
@@ -16,9 +16,9 @@ No child folders.
 ## Dependencies / Contracts
 
 - External dependencies: None.
-- Internal dependencies: None.
+- Internal dependencies: shared phonics schemas.
 - Important contracts: Future phonics logic must remain deterministic and local.
 
 ## TODOs / Technical Debt
 
-- [ ] Replace placeholder export with seed plans and planner functions in Milestone 2.
+- [ ] Add adaptive branching only after scoring evidence exists.

@@ -12,7 +12,7 @@ This folder currently contains package subfolders only.
 - Purpose: Shared API schemas and TypeScript types.
 
 ### `phonics/` -> [`phonics.spec.md`](./phonics/phonics.spec.md)
-- Purpose: Placeholder package for deterministic phonics logic added in Milestone 2.
+- Purpose: Deterministic seed word plans and v0 phonics progression helpers.
 
 ### `prompts/` -> [`prompts.spec.md`](./prompts/prompts.spec.md)
 - Purpose: Placeholder package for Realtime and structured-output prompts added in later milestones.
@@ -25,4 +25,4 @@ This folder currently contains package subfolders only.
 
 ## TODOs / Technical Debt
 
-- [ ] Fill `phonics` and `prompts` with real contracts in later milestones.
+- [ ] Fill `prompts` with real contracts in later milestones.

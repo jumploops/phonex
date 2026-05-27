@@ -67,4 +67,4 @@ Root workspace for the adult-tested local prototype of the AI-assisted early rea
 
 ## TODOs / Technical Debt
 
-- [ ] Add folder specs for new source folders as later milestones create more implementation surface.
+- [ ] Add Realtime and TTS contracts as later milestones create more implementation surface.

@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 
 import { db, checkDatabase } from "../db/client.js";
 import {
+  activities,
   practiceSessions,
   profiles,
   type PracticeSessionRow,
@@ -95,6 +96,7 @@ export async function getPracticeSession(
 }
 
 export async function resetDevData(): Promise<void> {
+  await db.delete(activities);
   await db.delete(practiceSessions);
   await db.delete(profiles);
 }

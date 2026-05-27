@@ -9,6 +9,11 @@ SQL migration files for local Postgres.
 - Key exports or entry points: `profiles`, `practice_sessions`, and session profile index.
 - Important dependencies: local Postgres.
 
+### `migrations/0002_phonics_engine_word_card.sql`
+- Purpose: Creates Milestone 2 word and activity tables.
+- Key exports or entry points: `words`, `activities`, and activity lookup indexes.
+- Important dependencies: local Postgres, `practice_sessions`.
+
 ## Subfolders
 
 ### `migrations/` -> [`migrations.spec.md`](./migrations/migrations.spec.md)

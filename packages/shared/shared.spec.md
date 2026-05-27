@@ -27,4 +27,4 @@ Shared API schemas and TypeScript types for app-server contracts.
 
 ## TODOs / Technical Debt
 
-- [ ] Add activity and word-plan schemas in Milestone 2.
+- [ ] Add Realtime and scoring schemas in later milestones.

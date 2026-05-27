@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { ActivityDebugSchema, ActivitySchema } from "./phonics.js";
+
 export const HealthResponseSchema = z.object({
   ok: z.boolean(),
   database: z.enum(["connected", "error"]),
@@ -61,6 +63,14 @@ export const SessionResponseSchema = z.object({
 });
 
 export type SessionResponse = z.infer<typeof SessionResponseSchema>;
+
+export const ActivityResponseSchema = z.object({
+  session: PracticeSessionSchema,
+  activity: ActivitySchema,
+  debug: ActivityDebugSchema,
+});
+
+export type ActivityResponse = z.infer<typeof ActivityResponseSchema>;
 
 export const ErrorResponseSchema = z.object({
   error: z.string(),

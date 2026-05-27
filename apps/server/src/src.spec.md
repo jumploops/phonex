@@ -11,8 +11,8 @@ Server source for app startup, route registration, environment loading, database
 
 ### `server.ts`
 - Purpose: Fastify app factory and route registration.
-- Key exports or entry points: `createServer`.
-- Important dependencies: `@fastify/cors`, `@phonex/shared/api`, practice service functions.
+- Key exports or entry points: `createServer`; routes for health, dev profile, sessions, current activity, next activity, activity readback, and dev reset.
+- Important dependencies: `@fastify/cors`, `@phonex/shared/api`, practice and activity service functions.
 
 ### `env.ts`
 - Purpose: Loads local `.env` files and validates required server environment.
@@ -25,13 +25,13 @@ Server source for app startup, route registration, environment loading, database
 - Purpose: Drizzle schema, Postgres client, and migration runner.
 
 ### `services/` -> [`services.spec.md`](./services/services.spec.md)
-- Purpose: Domain services for profiles and practice sessions.
+- Purpose: Domain services for profiles, practice sessions, and deterministic activities.
 
 ## Dependencies / Contracts
 
 - External dependencies: Fastify runtime and Postgres.
-- Internal dependencies: Shared API schemas and local database schema.
-- Important contracts: API responses serialize dates as ISO strings.
+- Internal dependencies: Shared API schemas, shared phonics schemas, local database schema, and `@phonex/phonics`.
+- Important contracts: API responses serialize dates as ISO strings; activity responses snapshot the word plan stored on the activity row.
 
 ## TODOs / Technical Debt
 

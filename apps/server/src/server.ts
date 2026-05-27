@@ -8,6 +8,13 @@ import { ZodError } from "zod";
 
 import { env } from "./env.js";
 import {
+  advanceToNextActivity,
+  getActivityById,
+  getOrCreateCurrentActivity,
+  serializeActivity,
+  serializeActivityResponse,
+} from "./services/activities.js";
+import {
   checkDatabase,
   createPracticeSession,
   ensureDevProfile,
@@ -106,6 +113,66 @@ export function createServer() {
 
     return reply.send({
       session: serializeSession(session),
+    });
+  });
+
+  app.get("/api/sessions/:sessionId/activity", async (request, reply) => {
+    const params = request.params as { sessionId?: string };
+    const sessionId = params.sessionId;
+
+    if (!sessionId) {
+      return sendError(reply, 400, "missing_session_id");
+    }
+
+    try {
+      const bundle = await getOrCreateCurrentActivity(sessionId);
+      return reply.send(serializeActivityResponse(bundle));
+    } catch (error) {
+      return sendError(
+        reply,
+        404,
+        "session_not_found",
+        error instanceof Error ? error.message : "Session not found.",
+      );
+    }
+  });
+
+  app.post("/api/sessions/:sessionId/activity/next", async (request, reply) => {
+    const params = request.params as { sessionId?: string };
+    const sessionId = params.sessionId;
+
+    if (!sessionId) {
+      return sendError(reply, 400, "missing_session_id");
+    }
+
+    try {
+      const bundle = await advanceToNextActivity(sessionId);
+      return reply.send(serializeActivityResponse(bundle));
+    } catch (error) {
+      return sendError(
+        reply,
+        404,
+        "session_not_found",
+        error instanceof Error ? error.message : "Session not found.",
+      );
+    }
+  });
+
+  app.get("/api/activities/:activityId", async (request, reply) => {
+    const params = request.params as { activityId?: string };
+    const activityId = params.activityId;
+
+    if (!activityId) {
+      return sendError(reply, 400, "missing_activity_id");
+    }
+
+    const activity = await getActivityById(activityId);
+    if (!activity) {
+      return sendError(reply, 404, "activity_not_found");
+    }
+
+    return reply.send({
+      activity: serializeActivity(activity),
     });
   });
 

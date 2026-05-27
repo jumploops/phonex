@@ -1,4 +1,5 @@
-import { jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import type { WordPlan } from "@phonex/shared/phonics";
+import { boolean, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 export const profiles = pgTable("profiles", {
   id: text("id").primaryKey(),
@@ -19,5 +20,34 @@ export const practiceSessions = pgTable("practice_sessions", {
   summaryJson: jsonb("summary_json"),
 });
 
+export const words = pgTable("words", {
+  id: text("id").primaryKey(),
+  text: text("text").notNull().unique(),
+  level: text("level").notNull(),
+  source: text("source").notNull(),
+  decodable: boolean("decodable").notNull(),
+  wordPlanJson: jsonb("word_plan_json").$type<WordPlan>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const activities = pgTable("activities", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id")
+    .notNull()
+    .references(() => practiceSessions.id, { onDelete: "cascade" }),
+  type: text("type").notNull(),
+  status: text("status").notNull(),
+  phase: text("phase").notNull(),
+  sequenceIndex: integer("sequence_index").notNull(),
+  wordId: text("word_id")
+    .notNull()
+    .references(() => words.id),
+  wordPlanJson: jsonb("word_plan_json").$type<WordPlan>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+});
+
 export type ProfileRow = typeof profiles.$inferSelect;
 export type PracticeSessionRow = typeof practiceSessions.$inferSelect;
+export type WordRow = typeof words.$inferSelect;
+export type ActivityRow = typeof activities.$inferSelect;

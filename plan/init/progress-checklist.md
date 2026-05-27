@@ -14,11 +14,11 @@ Use this file as the execution tracker. Keep detailed implementation notes in th
 
 ## Milestone 2: Phonics Engine + Word Card
 
-- [ ] Phase 1: shared contracts and seed word plans
-- [ ] Phase 2: deterministic progression and activity model
-- [ ] Phase 3: word card, highlighting, and blend slider
-- [ ] Phase 4: debug dashboard baseline
-- [ ] Milestone acceptance reviewed
+- [x] Phase 1: shared contracts and seed word plans
+- [x] Phase 2: deterministic progression and activity model
+- [x] Phase 3: word card, highlighting, and blend slider
+- [x] Phase 4: debug dashboard baseline
+- [x] Milestone acceptance reviewed
 
 ## Milestone 3: TTS Audio Cache
 

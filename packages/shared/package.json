@@ -15,6 +15,11 @@
       "types": "./src/api.ts",
       "development": "./src/api.ts",
       "import": "./dist/api.js"
+    },
+    "./phonics": {
+      "types": "./src/phonics.ts",
+      "development": "./src/phonics.ts",
+      "import": "./dist/phonics.js"
     }
   },
   "scripts": {
