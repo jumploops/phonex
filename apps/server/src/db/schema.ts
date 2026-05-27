@@ -61,8 +61,25 @@ export const audioAssets = pgTable("audio_assets", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const toolEvents = pgTable("tool_events", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id")
+    .notNull()
+    .references(() => practiceSessions.id, { onDelete: "cascade" }),
+  realtimeCallId: text("realtime_call_id"),
+  providerCallId: text("provider_call_id"),
+  toolName: text("tool_name").notNull(),
+  status: text("status").notNull(),
+  argumentsJson: jsonb("arguments_json").notNull(),
+  resultJson: jsonb("result_json"),
+  errorMessage: text("error_message"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+});
+
 export type ProfileRow = typeof profiles.$inferSelect;
 export type PracticeSessionRow = typeof practiceSessions.$inferSelect;
 export type WordRow = typeof words.$inferSelect;
 export type ActivityRow = typeof activities.$inferSelect;
 export type AudioAssetRow = typeof audioAssets.$inferSelect;
+export type ToolEventRow = typeof toolEvents.$inferSelect;

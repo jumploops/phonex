@@ -81,7 +81,6 @@ export async function startRealtimeSession(input: {
     dataChannel = peerConnection.createDataChannel("oai-events");
     dataChannel.addEventListener("open", () => {
       callbacks?.onStateChange?.("connected");
-      dataChannel?.send(JSON.stringify(buildGreetingEvent()));
     });
     dataChannel.addEventListener("message", (event) => {
       callbacks?.onEvent?.({
@@ -159,27 +158,6 @@ function closeRealtimeResources(input: {
 
   input.remoteAudio?.pause();
   input.remoteAudio?.remove();
-}
-
-function buildGreetingEvent() {
-  return {
-    type: "response.create",
-    response: {
-      output_modalities: ["audio"],
-      input: [
-        {
-          type: "message",
-          role: "user",
-          content: [
-            {
-              type: "input_text",
-              text: "Start the session with one short greeting and invite me to press Listen or use the slider.",
-            },
-          ],
-        },
-      ],
-    },
-  };
 }
 
 function eventTypeFromMessage(data: unknown): string {

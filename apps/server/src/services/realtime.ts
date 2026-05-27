@@ -11,6 +11,7 @@ import {
   getPracticeSession,
   updatePracticeSessionRealtimeCallId,
 } from "./practice.js";
+import { startRealtimeSideband } from "./sideband.js";
 
 export class RealtimeInputError extends Error {
   constructor(message: string) {
@@ -80,6 +81,11 @@ export async function createRealtimeCall(input: {
     await updatePracticeSessionRealtimeCallId({
       sessionId: session.id,
       realtimeCallId: callId,
+    });
+    startRealtimeSideband({
+      callId,
+      currentActivityLabel: wordPlan.displayWord,
+      sessionId: session.id,
     });
   }
 

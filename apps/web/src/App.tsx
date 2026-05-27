@@ -5,6 +5,9 @@ import type {
   HealthResponse,
   PracticeSession,
   Profile,
+  SessionEvent,
+  ToolEvent,
+  UiPatch,
 } from "@phonex/shared/api";
 import type {
   Activity,
@@ -16,11 +19,13 @@ import type {
 
 import {
   advanceActivity,
+  createSessionEventSource,
   createDevProfile,
   createSession,
   getCurrentActivity,
   getHealth,
   getSession,
+  getToolEvents,
   prewarmActivityAudio,
 } from "./api.js";
 import {
@@ -34,11 +39,18 @@ const SESSION_STORAGE_KEY = "phonex.currentSessionId";
 
 type LoadState = "checking" | "ready" | "error";
 type AudioLoadState = "idle" | "loading" | "ready" | "error";
+type EventStreamState = "idle" | "connecting" | "connected" | "error";
 
 function stepIndexForSliderValue(value: number, steps: BlendStep[]): number {
   if (steps.length <= 1) return 0;
 
   return Math.min(steps.length - 1, Math.floor(value / (100 / steps.length)));
+}
+
+function sliderValueForStepIndex(index: number, steps: BlendStep[]): number {
+  if (steps.length <= 1) return 0;
+
+  return Math.min(100, Math.ceil(index * (100 / steps.length)));
 }
 
 function playPlaceholderTone(stepIndex: number): void {
@@ -94,10 +106,15 @@ export function App() {
   const [voiceClosedAt, setVoiceClosedAt] = useState<string | null>(null);
   const [voiceLastEventType, setVoiceLastEventType] = useState<string | null>(null);
   const [voiceEventCount, setVoiceEventCount] = useState(0);
+  const [eventStreamStatus, setEventStreamStatus] = useState<EventStreamState>("idle");
+  const [uiPatchCount, setUiPatchCount] = useState(0);
+  const [lastUiPatchKind, setLastUiPatchKind] = useState<string | null>(null);
+  const [toolEvents, setToolEvents] = useState<ToolEvent[]>([]);
   const [sliderValue, setSliderValue] = useState(0);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [practiceCue, setPracticeCue] = useState("No practice session yet.");
   const activeAudioRef = useRef<HTMLAudioElement | null>(null);
+  const activityRef = useRef<Activity | null>(null);
   const realtimeHandleRef = useRef<RealtimeClientHandle | null>(null);
 
   useEffect(() => {
@@ -149,6 +166,10 @@ export function App() {
   }, [activity?.id]);
 
   useEffect(() => {
+    activityRef.current = activity;
+  }, [activity]);
+
+  useEffect(() => {
     if (!activity) {
       setAudioStatus("idle");
       return;
@@ -191,6 +212,84 @@ export function App() {
       isMounted = false;
     };
   }, [activity?.id]);
+
+  useEffect(() => {
+    if (!session) {
+      setToolEvents([]);
+      return;
+    }
+
+    let isMounted = true;
+    const sessionId = session.id;
+
+    async function loadToolEvents() {
+      try {
+        const response = await getToolEvents(sessionId);
+        if (!isMounted) return;
+        setToolEvents(response.events);
+      } catch {
+        if (!isMounted) return;
+        setToolEvents([]);
+      }
+    }
+
+    void loadToolEvents();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [session?.id]);
+
+  useEffect(() => {
+    if (!session) {
+      setEventStreamStatus("idle");
+      setLastUiPatchKind(null);
+      setUiPatchCount(0);
+      return;
+    }
+
+    const sessionId = session.id;
+    const eventSource = createSessionEventSource(sessionId);
+    setEventStreamStatus("connecting");
+
+    async function refreshToolEvents() {
+      try {
+        const response = await getToolEvents(sessionId);
+        setToolEvents(response.events);
+      } catch {
+        // Keep the existing debug events if the refresh fails.
+      }
+    }
+
+    function handleReady() {
+      setEventStreamStatus("connected");
+    }
+
+    function handleUiPatch(event: Event) {
+      const message = event as MessageEvent<string>;
+      const payload = JSON.parse(message.data) as SessionEvent;
+      const patch = payload.patch;
+      if (patch.sessionId !== sessionId) return;
+
+      setEventStreamStatus("connected");
+      setUiPatchCount((count) => count + 1);
+      setLastUiPatchKind(patch.kind);
+      applyUiPatch(patch);
+      void refreshToolEvents();
+    }
+
+    eventSource.addEventListener("ready", handleReady);
+    eventSource.addEventListener("ui_patch", handleUiPatch);
+    eventSource.onerror = () => {
+      setEventStreamStatus("error");
+    };
+
+    return () => {
+      eventSource.removeEventListener("ready", handleReady);
+      eventSource.removeEventListener("ui_patch", handleUiPatch);
+      eventSource.close();
+    };
+  }, [session?.id]);
 
   useEffect(() => {
     return () => {
@@ -346,6 +445,75 @@ export function App() {
     setVoiceStatus("closed");
   }
 
+  function applyUiPatch(patch: UiPatch) {
+    if (patch.kind === "show_activity") {
+      setActivity(patch.activity);
+      setActivityDebug(patch.debug);
+      setCurrentStepIndex(0);
+      setSliderValue(0);
+      if (patch.cue) setPracticeCue(patch.cue);
+      return;
+    }
+
+    if (patch.kind === "set_phase") {
+      setActivity((current) => {
+        if (!current || current.id !== patch.activityId) return current;
+        return {
+          ...current,
+          phase: patch.phase,
+        };
+      });
+      if (patch.cue) setPracticeCue(patch.cue);
+      return;
+    }
+
+    if (patch.kind === "highlight") {
+      const current = activityRef.current;
+      const stepIndex = stepIndexForPatch(current, patch.activityId, patch.stepId, patch.label);
+      if (stepIndex !== null && current) {
+        setCurrentStepIndex(stepIndex);
+        setSliderValue(sliderValueForStepIndex(stepIndex, current.wordPlan.blendSteps));
+      }
+      if (patch.cue) setPracticeCue(patch.cue);
+      return;
+    }
+
+    if (patch.kind === "play_audio_and_highlight") {
+      const current = activityRef.current;
+      const stepIndex =
+        stepIndexForPatch(current, patch.activityId, patch.stepId, patch.label) ?? 0;
+
+      setActivity((existing) => {
+        if (!existing || existing.id !== patch.activityId) return existing;
+        return {
+          ...existing,
+          audioAssets: mergeAudioAsset(existing.audioAssets, patch.asset),
+        };
+      });
+      setCurrentStepIndex(stepIndex);
+      if (current) {
+        setSliderValue(sliderValueForStepIndex(stepIndex, current.wordPlan.blendSteps));
+      }
+      setPracticeCue(patch.cue ?? `Listen: ${patch.label}`);
+      playAudioAsset(patch.asset, stepIndex);
+      return;
+    }
+
+    if (patch.kind === "show_choices") {
+      if (patch.cue) setPracticeCue(patch.cue);
+      return;
+    }
+
+    if (patch.kind === "debug_event") {
+      return;
+    }
+
+    if (patch.kind === "session_ended") {
+      setSession(patch.session);
+      setPracticeCue(patch.cue ?? "Practice session ended.");
+    }
+  }
+
   const activeStep = activity?.wordPlan.blendSteps[currentStepIndex] ?? null;
   const highlightedGraphemeIds = new Set(activeStep?.graphemeIds ?? []);
 
@@ -358,6 +526,10 @@ export function App() {
       return;
     }
 
+    playAudioAsset(asset, stepIndex);
+  }
+
+  function playAudioAsset(asset: AudioAssetRef, stepIndex: number) {
     activeAudioRef.current?.pause();
     const audio = new Audio(asset.url);
     activeAudioRef.current = audio;
@@ -434,8 +606,12 @@ export function App() {
               audioError={audioError}
               audioStatus={audioStatus}
               debug={activityDebug}
+              eventStreamStatus={eventStreamStatus}
+              lastUiPatchKind={lastUiPatchKind}
               profileLabel={profile?.label ?? session.profileId}
               session={session}
+              toolEvents={toolEvents}
+              uiPatchCount={uiPatchCount}
               voiceCallId={voiceCallId}
               voiceClosedAt={voiceClosedAt}
               voiceConnectedAt={voiceConnectedAt}
@@ -467,6 +643,30 @@ function audioAssetForStep(
   stepId: string,
 ): AudioAssetRef | undefined {
   return audioAssets.find((asset) => asset.stepId === stepId);
+}
+
+function mergeAudioAsset(
+  audioAssets: AudioAssetRef[],
+  asset: AudioAssetRef,
+): AudioAssetRef[] {
+  if (audioAssets.some((candidate) => candidate.id === asset.id)) return audioAssets;
+  return [...audioAssets, asset];
+}
+
+function stepIndexForPatch(
+  activity: Activity | null,
+  activityId: string,
+  stepId: string | null,
+  label: string | null,
+): number | null {
+  if (!activity || activity.id !== activityId) return null;
+
+  const index = activity.wordPlan.blendSteps.findIndex((step) => {
+    if (stepId) return step.id === stepId;
+    return label ? step.label === label : false;
+  });
+
+  return index >= 0 ? index : null;
 }
 
 function PracticeActivity(props: {
@@ -584,8 +784,12 @@ function DebugPanel(props: {
   audioError: string | null;
   audioStatus: AudioLoadState;
   debug: ActivityDebug | null;
+  eventStreamStatus: EventStreamState;
+  lastUiPatchKind: string | null;
   profileLabel: string;
   session: PracticeSession;
+  toolEvents: ToolEvent[];
+  uiPatchCount: number;
   voiceCallId: string | null;
   voiceClosedAt: string | null;
   voiceConnectedAt: string | null;
@@ -597,6 +801,8 @@ function DebugPanel(props: {
   voiceStartedAt: string | null;
   voiceStatus: RealtimeClientState;
 }) {
+  const latestToolEvent = props.toolEvents[0] ?? null;
+
   return (
     <details className="debug-panel">
       <summary>Debug</summary>
@@ -669,6 +875,29 @@ function DebugPanel(props: {
             {props.voiceLastEventType ? `, last ${props.voiceLastEventType}` : ""}
           </span>
         </div>
+        <div>
+          <span className="field-label">UI patch stream</span>
+          <span>{eventStreamStatusLabel(props.eventStreamStatus)}</span>
+        </div>
+        <div>
+          <span className="field-label">UI patches</span>
+          <span>
+            {props.uiPatchCount}
+            {props.lastUiPatchKind ? `, last ${props.lastUiPatchKind}` : ""}
+          </span>
+        </div>
+        <div>
+          <span className="field-label">Tool events</span>
+          <span>{props.toolEvents.length}</span>
+        </div>
+        {latestToolEvent ? (
+          <div>
+            <span className="field-label">Latest tool</span>
+            <span>
+              {latestToolEvent.toolName} · {latestToolEvent.status}
+            </span>
+          </div>
+        ) : null}
         {props.voiceStartedAt ? (
           <div>
             <span className="field-label">Voice started</span>
@@ -732,6 +961,22 @@ function DebugPanel(props: {
           ))}
         </div>
       ) : null}
+      {props.toolEvents.length > 0 ? (
+        <div className="tool-event-list">
+          {props.toolEvents.slice(0, 5).map((event) => (
+            <div className="tool-event-row" key={event.id}>
+              <div>
+                <span className="field-label">{event.toolName}</span>
+                <span>
+                  {event.status}
+                  {event.providerCallId ? ` · ${event.providerCallId}` : ""}
+                </span>
+              </div>
+              {event.errorMessage ? <span>{event.errorMessage}</span> : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
       <pre>{JSON.stringify(props.activity.wordPlan, null, 2)}</pre>
     </details>
   );
@@ -751,5 +996,12 @@ function voiceStatusLabel(status: RealtimeClientState): string {
   if (status === "muted") return "Muted";
   if (status === "closed") return "Closed";
   if (status === "error") return "Error";
+  return "Idle";
+}
+
+function eventStreamStatusLabel(status: EventStreamState): string {
+  if (status === "connecting") return "Connecting";
+  if (status === "connected") return "Connected";
+  if (status === "error") return "Disconnected";
   return "Idle";
 }

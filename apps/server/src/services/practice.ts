@@ -114,6 +114,27 @@ export async function updatePracticeSessionRealtimeCallId(input: {
   return session;
 }
 
+export async function endPracticeSession(input: {
+  reason?: string;
+  sessionId: string;
+}): Promise<PracticeSessionRow> {
+  const [session] = await db
+    .update(practiceSessions)
+    .set({
+      status: "ended",
+      endedAt: new Date(),
+      summaryJson: input.reason ? { reason: input.reason } : null,
+    })
+    .where(eq(practiceSessions.id, input.sessionId))
+    .returning();
+
+  if (!session) {
+    throw new Error(`Session not found: ${input.sessionId}`);
+  }
+
+  return session;
+}
+
 export async function resetDevData(): Promise<void> {
   await db.delete(activities);
   await db.delete(practiceSessions);

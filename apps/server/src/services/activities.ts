@@ -177,18 +177,25 @@ export async function serializeActivity(activity: ActivityRow) {
   });
 }
 
+export function debugForActivity(activity: {
+  sequenceIndex: number;
+  wordPlan: WordPlan;
+}) {
+  return {
+    sequenceIndex: activity.sequenceIndex,
+    sequenceLength: seedWordPlans.length,
+    progression: seedWordSequence,
+    requiredSkills: activity.wordPlan.requiredSkills,
+    introducedSkills: activity.wordPlan.introducedSkills,
+  };
+}
+
 export async function serializeActivityResponse(bundle: ActivityBundle) {
   const activity = await serializeActivity(bundle.activity);
 
   return {
     session: serializeSession(bundle.session),
     activity,
-    debug: {
-      sequenceIndex: activity.sequenceIndex,
-      sequenceLength: seedWordPlans.length,
-      progression: seedWordSequence,
-      requiredSkills: activity.wordPlan.requiredSkills,
-      introducedSkills: activity.wordPlan.introducedSkills,
-    },
+    debug: debugForActivity(activity),
   };
 }

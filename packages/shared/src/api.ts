@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-import { ActivityDebugSchema, ActivitySchema, AudioAssetKindSchema, AudioAssetRefSchema } from "./phonics.js";
+import {
+  ActivityDebugSchema,
+  ActivityPhaseSchema,
+  ActivitySchema,
+  AudioAssetKindSchema,
+  AudioAssetRefSchema,
+} from "./phonics.js";
 
 export const HealthResponseSchema = z.object({
   ok: z.boolean(),
@@ -129,6 +135,97 @@ export const RealtimeCallResponseSchema = z.object({
 });
 
 export type RealtimeCallResponse = z.infer<typeof RealtimeCallResponseSchema>;
+
+export const UiPatchSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("show_activity"),
+    sessionId: z.string(),
+    activity: ActivitySchema,
+    debug: ActivityDebugSchema,
+    cue: z.string().optional(),
+  }),
+  z.object({
+    kind: z.literal("set_phase"),
+    sessionId: z.string(),
+    activityId: z.string(),
+    phase: ActivityPhaseSchema,
+    cue: z.string().optional(),
+  }),
+  z.object({
+    kind: z.literal("highlight"),
+    sessionId: z.string(),
+    activityId: z.string(),
+    stepId: z.string().nullable(),
+    label: z.string().min(1).nullable(),
+    graphemeIds: z.array(z.string()),
+    durationMs: z.number().int().positive().optional(),
+    cue: z.string().optional(),
+  }),
+  z.object({
+    kind: z.literal("play_audio_and_highlight"),
+    sessionId: z.string(),
+    activityId: z.string(),
+    stepId: z.string(),
+    label: z.string().min(1),
+    graphemeIds: z.array(z.string()).min(1),
+    asset: AudioAssetRefSchema,
+    cue: z.string().optional(),
+  }),
+  z.object({
+    kind: z.literal("show_choices"),
+    sessionId: z.string(),
+    choices: z.array(z.string().min(1)),
+    cue: z.string().optional(),
+  }),
+  z.object({
+    kind: z.literal("debug_event"),
+    sessionId: z.string(),
+    message: z.string().min(1),
+    severity: z.enum(["info", "warning", "error"]).default("info"),
+  }),
+  z.object({
+    kind: z.literal("session_ended"),
+    sessionId: z.string(),
+    session: PracticeSessionSchema,
+    cue: z.string().optional(),
+  }),
+]);
+
+export type UiPatch = z.infer<typeof UiPatchSchema>;
+
+export const SessionEventSchema = z.object({
+  type: z.literal("ui_patch"),
+  patch: UiPatchSchema,
+  createdAt: z.string(),
+});
+
+export type SessionEvent = z.infer<typeof SessionEventSchema>;
+
+export const ToolEventStatusSchema = z.enum(["started", "succeeded", "failed"]);
+
+export type ToolEventStatus = z.infer<typeof ToolEventStatusSchema>;
+
+export const ToolEventSchema = z.object({
+  id: z.string(),
+  sessionId: z.string(),
+  realtimeCallId: z.string().nullable(),
+  providerCallId: z.string().nullable(),
+  toolName: z.string(),
+  status: ToolEventStatusSchema,
+  argumentsJson: z.unknown(),
+  resultJson: z.unknown().nullable(),
+  errorMessage: z.string().nullable(),
+  createdAt: z.string(),
+  completedAt: z.string().nullable(),
+});
+
+export type ToolEvent = z.infer<typeof ToolEventSchema>;
+
+export const ToolEventsResponseSchema = z.object({
+  events: z.array(ToolEventSchema),
+});
+
+export type ToolEventsResponse = z.infer<typeof ToolEventsResponseSchema>;
 
 export const ErrorResponseSchema = z.object({
   error: z.string(),

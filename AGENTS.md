@@ -19,6 +19,7 @@ Top-level areas:
 - `drizzle/`: SQL migrations for local Postgres.
 - `data/audio-cache/`: Generated local TTS audio files, ignored except for its spec.
 - `plan/`: Intent docs and milestone plans.
+- `debug/`: Debug investigations captured before bug fixes.
 - `reference/`: Product and initial v0 reference docs.
 
 Core concepts:
@@ -71,6 +72,7 @@ Use searchable spec markers when needed:
 | `drizzle/` | SQL migrations | Applied by `pnpm db:migrate` |
 | `data/` | Local generated runtime data | Generated files are not committed |
 | `plan/init/` | Initial v0 implementation plan | Milestone and phase docs |
+| `debug/` | Debug notes | Reproduction, evidence, hypotheses |
 | `reference/` | Product reference docs | Source product spec and initial v0 scope |
 
 Key docs:
@@ -224,6 +226,8 @@ POST /api/profiles/dev
 POST /api/sessions
 GET  /api/sessions/:sessionId
 GET  /api/sessions/:sessionId/activity
+GET  /api/sessions/:sessionId/events
+GET  /api/sessions/:sessionId/tool-events
 POST /api/sessions/:sessionId/activity/next
 GET  /api/activities/:activityId
 GET  /api/audio-assets/:audioAssetId
@@ -243,6 +247,7 @@ Current tables:
 - `words`
 - `activities`
 - `audio_assets`
+- `tool_events`
 - `schema_migrations`
 
 `profile_dev_adult` is the fixed adult local development profile.

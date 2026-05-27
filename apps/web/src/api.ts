@@ -5,6 +5,7 @@ import type {
   PrewarmAudioAssetsResponse,
   RealtimeCallResponse,
   SessionResponse,
+  ToolEventsResponse,
 } from "@phonex/shared/api";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -71,6 +72,16 @@ export function prewarmActivityAudio(activityId: string): Promise<PrewarmAudioAs
     method: "POST",
     body: JSON.stringify({ activityId }),
   });
+}
+
+export function getToolEvents(sessionId: string): Promise<ToolEventsResponse> {
+  return request<ToolEventsResponse>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/tool-events`,
+  );
+}
+
+export function createSessionEventSource(sessionId: string): EventSource {
+  return new EventSource(`/api/sessions/${encodeURIComponent(sessionId)}/events`);
 }
 
 export async function createRealtimeCall(input: {

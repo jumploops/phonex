@@ -53,6 +53,9 @@ Root workspace for the adult-tested local prototype of the AI-assisted early rea
 ### `data/` -> [`data.spec.md`](./data/data.spec.md)
 - Purpose: Local generated runtime data.
 
+### `debug/` -> [`debug.spec.md`](./debug/debug.spec.md)
+- Purpose: Bug investigation notes captured before implementation fixes.
+
 ### `plan/` -> [`plan.spec.md`](./plan/plan.spec.md)
 - Purpose: Intent docs and milestone implementation plans.
 
@@ -63,8 +66,8 @@ Root workspace for the adult-tested local prototype of the AI-assisted early rea
 
 - External dependencies: Node.js 22+, pnpm 10+, local Postgres 17+.
 - Internal dependencies: Root commands orchestrate `apps/server`, `apps/web`, and internal packages.
-- Important contracts: v0 is adult-test only, uses local Postgres through `DATABASE_URL`, caches generated audio under `data/audio-cache/`, routes Realtime calls through the backend, and does not require Docker for the database.
+- Important contracts: v0 is adult-test only, uses local Postgres through `DATABASE_URL`, caches generated audio under `data/audio-cache/`, routes Realtime calls and sideband tools through the backend, streams UI patches over local SSE, and does not require Docker for the database.
 
 ## TODOs / Technical Debt
 
-- [ ] Add sideband tool and UI patch contracts as later milestones create more implementation surface.
+- [ ] Add scoring and word-explorer contracts as later milestones create more implementation surface.

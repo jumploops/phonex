@@ -26,6 +26,7 @@ import {
 import {
   checkDatabase,
   createPracticeSession,
+  DEV_PROFILE_ID,
   ensureDevProfile,
   getPracticeSession,
   resetDevData,
@@ -37,6 +38,9 @@ import {
   RealtimeInputError,
   RealtimeProviderError,
 } from "./services/realtime.js";
+import { sessionEventHub } from "./services/sessionEvents.js";
+import { updateRealtimeActivityContext } from "./services/sideband.js";
+import { listRecentToolEvents, serializeToolEvent } from "./services/toolEvents.js";
 
 function sendError(reply: FastifyReply, statusCode: number, error: string, detail?: string) {
   return reply.code(statusCode).send({
@@ -159,6 +163,63 @@ export function createServer() {
     }
   });
 
+  app.get("/api/sessions/:sessionId/events", async (request, reply) => {
+    const params = request.params as { sessionId?: string };
+    const sessionId = params.sessionId;
+
+    if (!sessionId) {
+      return sendError(reply, 400, "missing_session_id");
+    }
+
+    const session = await getPracticeSession(sessionId);
+    if (!session) {
+      return sendError(reply, 404, "session_not_found");
+    }
+    if (session.profileId !== DEV_PROFILE_ID) {
+      return sendError(reply, 403, "session_events_not_available");
+    }
+
+    reply.hijack();
+    reply.raw.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
+    });
+
+    const unsubscribe = sessionEventHub.subscribe(session.id, reply.raw);
+    const heartbeat = setInterval(() => {
+      reply.raw.write(`: heartbeat ${Date.now()}\n\n`);
+    }, 25000);
+
+    request.raw.on("close", () => {
+      clearInterval(heartbeat);
+      unsubscribe();
+    });
+  });
+
+  app.get("/api/sessions/:sessionId/tool-events", async (request, reply) => {
+    const params = request.params as { sessionId?: string };
+    const sessionId = params.sessionId;
+
+    if (!sessionId) {
+      return sendError(reply, 400, "missing_session_id");
+    }
+
+    const session = await getPracticeSession(sessionId);
+    if (!session) {
+      return sendError(reply, 404, "session_not_found");
+    }
+    if (session.profileId !== DEV_PROFILE_ID) {
+      return sendError(reply, 403, "tool_events_not_available");
+    }
+
+    const events = await listRecentToolEvents(session.id);
+    return reply.send({
+      events: events.map(serializeToolEvent),
+    });
+  });
+
   app.post("/api/sessions/:sessionId/activity/next", async (request, reply) => {
     const params = request.params as { sessionId?: string };
     const sessionId = params.sessionId;
@@ -169,7 +230,19 @@ export function createServer() {
 
     try {
       const bundle = await advanceToNextActivity(sessionId);
-      return reply.send(await serializeActivityResponse(bundle));
+      const response = await serializeActivityResponse(bundle);
+      sessionEventHub.publishPatch({
+        kind: "show_activity",
+        sessionId,
+        activity: response.activity,
+        debug: response.debug,
+        cue: `Let's practice ${response.activity.wordPlan.displayWord}.`,
+      });
+      updateRealtimeActivityContext({
+        sessionId,
+        activityLabel: response.activity.wordPlan.displayWord,
+      });
+      return reply.send(response);
     } catch (error) {
       return sendError(
         reply,

@@ -6,7 +6,7 @@ Source files for shared API contracts.
 
 ### `api.ts`
 - Purpose: Zod schemas and TypeScript types for local API payloads.
-- Key exports or entry points: health, profile, session, activity, audio prewarm, Realtime call, and error schemas/types.
+- Key exports or entry points: health, profile, session, activity, audio prewarm, Realtime call, UI patch, session event, tool event, and error schemas/types.
 - Important dependencies: Zod, `phonics.ts`.
 
 ### `phonics.ts`
@@ -27,7 +27,7 @@ No child folders.
 
 - External dependencies: Zod.
 - Internal dependencies: None.
-- Important contracts: Dates are represented as ISO strings in API responses; shared activity payloads contain serialized word plans and available cached audio refs.
+- Important contracts: Dates are represented as ISO strings in API responses; shared activity payloads contain serialized word plans and available cached audio refs; UI patch payloads are explicit and session-scoped.
 
 ## TODOs / Technical Debt
 

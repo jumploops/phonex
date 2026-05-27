@@ -326,7 +326,8 @@ pre {
   margin-top: 18px;
 }
 
-.audio-asset-row {
+.audio-asset-row,
+.tool-event-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
   align-items: center;
@@ -337,7 +338,8 @@ pre {
   background: #fbfcfd;
 }
 
-.audio-asset-row > div {
+.audio-asset-row > div,
+.tool-event-row > div {
   min-width: 0;
   display: grid;
   gap: 4px;
@@ -346,6 +348,17 @@ pre {
 .audio-asset-row audio {
   width: 100%;
   max-width: 100%;
+}
+
+.tool-event-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.tool-event-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  color: #3c5058;
 }
 
 @media (max-width: 640px) {
@@ -363,6 +376,7 @@ pre {
   .debug-grid,
   .control-row,
   .audio-asset-row,
+  .tool-event-row,
   .voice-panel {
     grid-template-columns: 1fr;
   }

@@ -34,14 +34,24 @@ Use this file as the execution tracker. Keep detailed implementation notes in th
 - [x] Phase 2: Realtime call endpoint
 - [x] Phase 3: tutor prompt and session config
 - [x] Phase 4: connection observability
-- [ ] Milestone acceptance reviewed
+- [x] Milestone acceptance reviewed
 
 ## Milestone 5: Sideband Tools + UI Patches
 
-- [ ] Phase 1: sideband connection and dispatcher
-- [ ] Phase 2: UI patch SSE stream
-- [ ] Phase 3: activity tools
-- [ ] Phase 4: tool loop hardening
+- [x] Phase 1: sideband connection and dispatcher
+- [x] Phase 2: UI patch SSE stream
+- [x] Phase 3: activity tools
+- [x] Phase 4: tool loop hardening
+- [x] Milestone acceptance reviewed
+
+## Milestone 5.5: Practice Polish
+
+- [ ] Phase 1: audio pronunciation contract
+- [ ] Phase 2: child-legible controls
+- [ ] Phase 3: activity navigation
+- [ ] Phase 4: stepped blending and tap sounds
+- [ ] Phase 5: Realtime turn state and audio arbitration
+- [ ] Phase 6: validation and cleanup
 - [ ] Milestone acceptance reviewed
 
 ## Milestone 6: Reading Attempt Scoring

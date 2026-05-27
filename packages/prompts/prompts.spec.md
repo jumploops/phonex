@@ -23,7 +23,7 @@ Prompt builders and provider session configuration helpers.
 
 - External dependencies: TypeScript.
 - Internal dependencies: None.
-- Important contracts: Prompt builders must not own product decisions; backend tools own lesson and scoring decisions.
+- Important contracts: Prompt builders must not own product decisions; backend tools own lesson, UI patch, phonics playback, session, and scoring decisions.
 
 ## TODOs / Technical Debt
 

@@ -19,6 +19,11 @@ Ordered SQL migrations applied to local Postgres.
 - Key exports or entry points: `audio_assets`, `audio_assets_kind_idx`.
 - Important dependencies: local filesystem cache under `data/audio-cache/`.
 
+### `0004_sideband_tool_events.sql`
+- Purpose: Creates Realtime sideband tool call/result/failure event persistence.
+- Key exports or entry points: `tool_events`, session/time index, and tool-name index.
+- Important dependencies: `practice_sessions`.
+
 ## Subfolders
 
 No child folders.

@@ -36,6 +36,9 @@ Initial v0 implementation plan for the Phonex prototype.
 ### `milestone-05-sideband-tools-ui-patches/`
 - Purpose: Sideband tools and UI patch implementation plan.
 
+### `milestone-05-5-practice-polish/`
+- Purpose: Practice polish plan for phonics audio quality, child-legible controls, navigation, stepped blending, tap sounds, and Realtime turn-state coherence.
+
 ### `milestone-06-reading-attempt-scoring/`
 - Purpose: Reading attempt scoring implementation plan.
 

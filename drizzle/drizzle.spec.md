@@ -19,6 +19,11 @@ SQL migration files for local Postgres.
 - Key exports or entry points: `audio_assets` and `audio_assets_kind_idx`.
 - Important dependencies: local Postgres and local generated files under `data/audio-cache/`.
 
+### `migrations/0004_sideband_tool_events.sql`
+- Purpose: Creates Milestone 5 Realtime tool event persistence.
+- Key exports or entry points: `tool_events`, `tool_events_session_created_idx`, `tool_events_tool_name_idx`.
+- Important dependencies: local Postgres and `practice_sessions`.
+
 ## Subfolders
 
 ### `migrations/` -> [`migrations.spec.md`](./migrations/migrations.spec.md)
@@ -28,7 +33,7 @@ SQL migration files for local Postgres.
 
 - External dependencies: local Postgres.
 - Internal dependencies: server migration runner and Drizzle schema.
-- Important contracts: Migration filenames are used as applied versions in `schema_migrations`; generated audio files are not stored in Postgres.
+- Important contracts: Migration filenames are used as applied versions in `schema_migrations`; generated audio files are not stored in Postgres; tool events are persisted for local debugging.
 
 ## TODOs / Technical Debt
 
