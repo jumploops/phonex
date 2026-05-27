@@ -22,6 +22,9 @@ Phonex is an adult-tested local prototype for an AI-assisted early reading pract
    cp .env.example .env
    ```
 
+   `OPENAI_API_KEY` is only required when generating new TTS audio cache files.
+   Existing cached clips can be served without it.
+
 4. Run migrations:
 
    ```bash
@@ -35,6 +38,8 @@ Phonex is an adult-tested local prototype for an AI-assisted early reading pract
    ```
 
 The web app runs on `http://localhost:5173` and proxies API calls to the Fastify server on `http://127.0.0.1:4000`.
+
+Generated TTS audio is cached locally under `data/audio-cache/` and is not committed.
 
 ## Prototype Boundary
 

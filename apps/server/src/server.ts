@@ -2,11 +2,20 @@ import cors from "@fastify/cors";
 import {
   CreateDevProfileRequestSchema,
   CreateSessionRequestSchema,
+  PrewarmAudioAssetsRequestSchema,
 } from "@phonex/shared/api";
 import Fastify, { type FastifyReply } from "fastify";
 import { ZodError } from "zod";
 
 import { env } from "./env.js";
+import {
+  AudioFileMissingError,
+  AudioInputError,
+  AudioProviderError,
+  getAudioAssetById,
+  openAudioAssetStream,
+  prewarmAudioAssets,
+} from "./services/audio.js";
 import {
   advanceToNextActivity,
   getActivityById,
@@ -126,7 +135,7 @@ export function createServer() {
 
     try {
       const bundle = await getOrCreateCurrentActivity(sessionId);
-      return reply.send(serializeActivityResponse(bundle));
+      return reply.send(await serializeActivityResponse(bundle));
     } catch (error) {
       return sendError(
         reply,
@@ -147,7 +156,7 @@ export function createServer() {
 
     try {
       const bundle = await advanceToNextActivity(sessionId);
-      return reply.send(serializeActivityResponse(bundle));
+      return reply.send(await serializeActivityResponse(bundle));
     } catch (error) {
       return sendError(
         reply,
@@ -172,8 +181,61 @@ export function createServer() {
     }
 
     return reply.send({
-      activity: serializeActivity(activity),
+      activity: await serializeActivity(activity),
     });
+  });
+
+  app.get("/api/audio-assets/:audioAssetId", async (request, reply) => {
+    const params = request.params as { audioAssetId?: string };
+    const audioAssetId = params.audioAssetId;
+
+    if (!audioAssetId) {
+      return sendError(reply, 400, "missing_audio_asset_id");
+    }
+
+    try {
+      const asset = await getAudioAssetById(audioAssetId);
+      if (!asset) {
+        return sendError(reply, 404, "audio_asset_not_found");
+      }
+
+      const stream = await openAudioAssetStream(asset);
+      return reply
+        .header("Content-Type", asset.mimeType)
+        .header("Cache-Control", "private, max-age=31536000, immutable")
+        .send(stream);
+    } catch (error) {
+      if (error instanceof AudioFileMissingError) {
+        return sendError(reply, 410, "audio_file_missing", error.message);
+      }
+
+      throw error;
+    }
+  });
+
+  app.post("/api/audio-assets/prewarm", async (request, reply) => {
+    const parsed = PrewarmAudioAssetsRequestSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return sendError(reply, 400, "invalid_request", zodDetail(parsed.error));
+    }
+
+    try {
+      const input: { activityId?: string; word?: string } = {};
+      if (parsed.data.activityId) input.activityId = parsed.data.activityId;
+      if (parsed.data.word) input.word = parsed.data.word;
+
+      return reply.send(await prewarmAudioAssets(input));
+    } catch (error) {
+      if (error instanceof AudioInputError) {
+        return sendError(reply, 404, "audio_plan_not_found", error.message);
+      }
+
+      if (error instanceof AudioProviderError) {
+        return sendError(reply, 503, "audio_generation_unavailable", error.message);
+      }
+
+      throw error;
+    }
   });
 
   app.post("/api/dev/reset", async (_request, reply) => {

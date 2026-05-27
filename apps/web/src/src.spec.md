@@ -10,13 +10,13 @@ React source for the browser app shell.
 - Important dependencies: React DOM.
 
 ### `App.tsx`
-- Purpose: Main local practice screen with session startup, current activity loading, word card, blend slider, controls, and debug panel.
+- Purpose: Main local practice screen with session startup, current activity loading, word card, blend slider, cached audio playback, controls, and debug panel.
 - Key exports or entry points: `App`.
-- Important dependencies: API client, shared API and phonics types, browser local storage, Web Audio placeholder tones.
+- Important dependencies: API client, shared API and phonics types, browser local storage, audio element playback, Web Audio fallback tones.
 
 ### `api.ts`
 - Purpose: Small browser API client for local server endpoints.
-- Key exports or entry points: `getHealth`, `createDevProfile`, `createSession`, `getSession`, `getCurrentActivity`, `advanceActivity`.
+- Key exports or entry points: `getHealth`, `createDevProfile`, `createSession`, `getSession`, `getCurrentActivity`, `advanceActivity`, `prewarmActivityAudio`.
 - Important dependencies: fetch, shared API types.
 
 ### `styles.css`
@@ -31,8 +31,8 @@ No child folders.
 ## Dependencies / Contracts
 
 - External dependencies: browser APIs.
-- Internal dependencies: server endpoints proxied by Vite and shared activity payloads.
-- Important contracts: the first screen is a working practice surface, not a marketing page; slider steps map to backend-provided `blendSteps`.
+- Internal dependencies: server endpoints proxied by Vite and shared activity/audio payloads.
+- Important contracts: the first screen is a working practice surface, not a marketing page; slider steps map to backend-provided `blendSteps` and cached audio asset refs when available.
 
 ## TODOs / Technical Debt
 

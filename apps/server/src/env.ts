@@ -33,6 +33,9 @@ function port(name: string, fallback: number): number {
 export const env = {
   NODE_ENV: process.env.NODE_ENV ?? "development",
   DATABASE_URL: required("DATABASE_URL"),
+  OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+  OPENAI_TTS_MODEL: process.env.OPENAI_TTS_MODEL ?? "gpt-4o-mini-tts",
+  OPENAI_TTS_VOICE: process.env.OPENAI_TTS_VOICE ?? "marin",
   API_HOST: process.env.API_HOST ?? "127.0.0.1",
   API_PORT: port("API_PORT", 4000),
 };

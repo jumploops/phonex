@@ -17,6 +17,7 @@ import {
   type ActivityRow,
   type PracticeSessionRow,
 } from "../db/schema.js";
+import { getAvailableAudioAssetRefsForWordPlan } from "./audio.js";
 import { serializeSession } from "./practice.js";
 
 validateSeedWordPlans();
@@ -157,8 +158,9 @@ export async function getActivityById(activityId: string): Promise<ActivityRow |
   });
 }
 
-export function serializeActivity(activity: ActivityRow) {
+export async function serializeActivity(activity: ActivityRow) {
   const wordPlan = WordPlanSchema.parse(activity.wordPlanJson);
+  const audioAssets = await getAvailableAudioAssetRefsForWordPlan(wordPlan);
 
   return ActivitySchema.parse({
     id: activity.id,
@@ -169,13 +171,14 @@ export function serializeActivity(activity: ActivityRow) {
     sequenceIndex: activity.sequenceIndex,
     wordId: activity.wordId,
     wordPlan,
+    audioAssets,
     createdAt: activity.createdAt.toISOString(),
     completedAt: activity.completedAt ? activity.completedAt.toISOString() : null,
   });
 }
 
-export function serializeActivityResponse(bundle: ActivityBundle) {
-  const activity = serializeActivity(bundle.activity);
+export async function serializeActivityResponse(bundle: ActivityBundle) {
+  const activity = await serializeActivity(bundle.activity);
 
   return {
     session: serializeSession(bundle.session),

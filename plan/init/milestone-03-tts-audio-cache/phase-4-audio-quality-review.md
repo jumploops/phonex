@@ -39,6 +39,13 @@ tap
 
 For stop consonants such as `t`, `p`, `c`, `b`, and `d`, prefer blends or whole words if isolated output adds a schwa.
 
+Initial implementation caveats:
+
+- TTS generation uses `gpt-4o-mini-tts` with the configured voice and concise per-step instructions.
+- Continuous phonemes use stretched input text such as `mmmm`; stop consonants still need manual review because they may add an unintended vowel.
+- The UI plays cached step assets when present and falls back to a short synthetic tone if generation is unavailable or a step has not been prewarmed yet.
+- The debug panel exposes generated clips with browser audio controls for adult review.
+
 ## Acceptance Criteria
 
 - Audio caveats are documented for the next milestone.

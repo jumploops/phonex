@@ -22,4 +22,4 @@ This folder currently contains app subfolders only.
 
 ## TODOs / Technical Debt
 
-- [ ] Add Realtime and phonics UI contracts in later milestones.
+- [ ] Add Realtime UI contracts in later milestones.

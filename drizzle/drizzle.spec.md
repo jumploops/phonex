@@ -14,6 +14,11 @@ SQL migration files for local Postgres.
 - Key exports or entry points: `words`, `activities`, and activity lookup indexes.
 - Important dependencies: local Postgres, `practice_sessions`.
 
+### `migrations/0003_tts_audio_cache.sql`
+- Purpose: Creates Milestone 3 generated audio cache metadata.
+- Key exports or entry points: `audio_assets` and `audio_assets_kind_idx`.
+- Important dependencies: local Postgres and local generated files under `data/audio-cache/`.
+
 ## Subfolders
 
 ### `migrations/` -> [`migrations.spec.md`](./migrations/migrations.spec.md)
@@ -23,7 +28,7 @@ SQL migration files for local Postgres.
 
 - External dependencies: local Postgres.
 - Internal dependencies: server migration runner and Drizzle schema.
-- Important contracts: Migration filenames are used as applied versions in `schema_migrations`.
+- Important contracts: Migration filenames are used as applied versions in `schema_migrations`; generated audio files are not stored in Postgres.
 
 ## TODOs / Technical Debt
 

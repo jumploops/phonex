@@ -6,7 +6,7 @@ Shared API schemas and TypeScript types for app-server contracts.
 
 ### `package.json`
 - Purpose: Package manifest and exports.
-- Key exports or entry points: `.`, `./api`.
+- Key exports or entry points: `.`, `./api`, `./phonics`.
 - Important dependencies: Zod.
 
 ### `tsconfig.json`

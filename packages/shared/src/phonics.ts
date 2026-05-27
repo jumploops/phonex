@@ -30,9 +30,44 @@ export const SoundTypeSchema = z.enum(["continuous", "stop", "vowel"]);
 
 export type SoundType = z.infer<typeof SoundTypeSchema>;
 
-export const AudioAssetKindSchema = z.enum(["phoneme_demo", "blend_demo", "word_demo"]);
+export const AudioAssetKindSchema = z.enum([
+  "phoneme_demo",
+  "blend_demo",
+  "word_demo",
+  "coach_prompt",
+  "success_prompt",
+  "hint_prompt",
+]);
 
 export type AudioAssetKind = z.infer<typeof AudioAssetKindSchema>;
+
+export const BlendStepAudioAssetKindSchema = z.enum([
+  "phoneme_demo",
+  "blend_demo",
+  "word_demo",
+]);
+
+export type BlendStepAudioAssetKind = z.infer<
+  typeof BlendStepAudioAssetKindSchema
+>;
+
+export const AudioAssetRefSchema = z.object({
+  id: z.string(),
+  stepId: z.string().nullable(),
+  label: z.string().min(1),
+  kind: AudioAssetKindSchema,
+  url: z.string().min(1),
+  cacheKey: z.string().min(1),
+  model: z.string().min(1),
+  voice: z.string().min(1),
+  inputText: z.string().min(1),
+  instructions: z.string().min(1),
+  mimeType: z.string().min(1),
+  durationMs: z.number().int().nonnegative().nullable(),
+  createdAt: z.string(),
+});
+
+export type AudioAssetRef = z.infer<typeof AudioAssetRefSchema>;
 
 export const RecommendedPlaybackSchema = z.enum(["tap", "stretch", "pop"]);
 
@@ -53,7 +88,7 @@ export const BlendStepSchema = z.object({
   id: z.string(),
   label: z.string().min(1),
   graphemeIds: z.array(z.string()).min(1),
-  audioAssetKind: AudioAssetKindSchema,
+  audioAssetKind: BlendStepAudioAssetKindSchema,
   recommendedPlayback: RecommendedPlaybackSchema,
 });
 
@@ -101,6 +136,7 @@ export const ActivitySchema = z.object({
   sequenceIndex: z.number().int().nonnegative(),
   wordId: z.string(),
   wordPlan: WordPlanSchema,
+  audioAssets: z.array(AudioAssetRefSchema).default([]),
   createdAt: z.string(),
   completedAt: z.string().nullable(),
 });

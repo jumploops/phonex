@@ -17,6 +17,7 @@ Top-level areas:
 - `packages/phonics/`: Deterministic seed word plans and v0 phonics progression helpers.
 - `packages/prompts/`: Prompt builder package placeholder for later Realtime milestones.
 - `drizzle/`: SQL migrations for local Postgres.
+- `data/audio-cache/`: Generated local TTS audio files, ignored except for its spec.
 - `plan/`: Intent docs and milestone plans.
 - `reference/`: Product and initial v0 reference docs.
 
@@ -210,6 +211,7 @@ The current local prototype has no auth. It uses one explicit adult dev profile,
 
 - The server requires `DATABASE_URL`.
 - Local Postgres is the primary database path.
+- `OPENAI_API_KEY` is required only when generating missing TTS cache files.
 - `POST /api/dev/reset` is local-development only and must not be available in production.
 
 ### 6.3) API Surface
@@ -224,6 +226,8 @@ GET  /api/sessions/:sessionId
 GET  /api/sessions/:sessionId/activity
 POST /api/sessions/:sessionId/activity/next
 GET  /api/activities/:activityId
+GET  /api/audio-assets/:audioAssetId
+POST /api/audio-assets/prewarm
 POST /api/dev/reset
 ```
 
@@ -237,6 +241,7 @@ Current tables:
 - `practice_sessions`
 - `words`
 - `activities`
+- `audio_assets`
 - `schema_migrations`
 
 `profile_dev_adult` is the fixed adult local development profile.

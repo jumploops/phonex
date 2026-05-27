@@ -11,13 +11,13 @@ Server source for app startup, route registration, environment loading, database
 
 ### `server.ts`
 - Purpose: Fastify app factory and route registration.
-- Key exports or entry points: `createServer`; routes for health, dev profile, sessions, current activity, next activity, activity readback, and dev reset.
-- Important dependencies: `@fastify/cors`, `@phonex/shared/api`, practice and activity service functions.
+- Key exports or entry points: `createServer`; routes for health, dev profile, sessions, current activity, next activity, activity readback, audio asset serving, audio prewarm, and dev reset.
+- Important dependencies: `@fastify/cors`, `@phonex/shared/api`, practice, activity, and audio service functions.
 
 ### `env.ts`
 - Purpose: Loads local `.env` files and validates required server environment.
 - Key exports or entry points: `env`.
-- Important dependencies: `dotenv`, `DATABASE_URL`.
+- Important dependencies: `dotenv`, `DATABASE_URL`, optional OpenAI TTS settings.
 
 ## Subfolders
 
@@ -30,8 +30,8 @@ Server source for app startup, route registration, environment loading, database
 ## Dependencies / Contracts
 
 - External dependencies: Fastify runtime and Postgres.
-- Internal dependencies: Shared API schemas, shared phonics schemas, local database schema, and `@phonex/phonics`.
-- Important contracts: API responses serialize dates as ISO strings; activity responses snapshot the word plan stored on the activity row.
+- Internal dependencies: Shared API schemas, shared phonics/audio schemas, local database schema, and `@phonex/phonics`.
+- Important contracts: API responses serialize dates as ISO strings; activity responses snapshot the word plan stored on the activity row and include cached audio asset refs when available.
 
 ## TODOs / Technical Debt
 

@@ -2,6 +2,7 @@ import type {
   ActivityResponse,
   CreateDevProfileResponse,
   HealthResponse,
+  PrewarmAudioAssetsResponse,
   SessionResponse,
 } from "@phonex/shared/api";
 
@@ -62,4 +63,11 @@ export function advanceActivity(sessionId: string): Promise<ActivityResponse> {
       body: JSON.stringify({}),
     },
   );
+}
+
+export function prewarmActivityAudio(activityId: string): Promise<PrewarmAudioAssetsResponse> {
+  return request<PrewarmAudioAssetsResponse>("/api/audio-assets/prewarm", {
+    method: "POST",
+    body: JSON.stringify({ activityId }),
+  });
 }

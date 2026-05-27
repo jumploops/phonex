@@ -1,4 +1,4 @@
-import type { WordPlan } from "@phonex/shared/phonics";
+import type { AudioAssetKind, WordPlan } from "@phonex/shared/phonics";
 import { boolean, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 export const profiles = pgTable("profiles", {
@@ -47,7 +47,22 @@ export const activities = pgTable("activities", {
   completedAt: timestamp("completed_at", { withTimezone: true }),
 });
 
+export const audioAssets = pgTable("audio_assets", {
+  id: text("id").primaryKey(),
+  cacheKey: text("cache_key").notNull().unique(),
+  kind: text("kind").$type<AudioAssetKind>().notNull(),
+  model: text("model").notNull(),
+  voice: text("voice").notNull(),
+  inputText: text("input_text").notNull(),
+  instructions: text("instructions").notNull(),
+  filePath: text("file_path").notNull(),
+  mimeType: text("mime_type").notNull(),
+  durationMs: integer("duration_ms"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type ProfileRow = typeof profiles.$inferSelect;
 export type PracticeSessionRow = typeof practiceSessions.$inferSelect;
 export type WordRow = typeof words.$inferSelect;
 export type ActivityRow = typeof activities.$inferSelect;
+export type AudioAssetRow = typeof audioAssets.$inferSelect;

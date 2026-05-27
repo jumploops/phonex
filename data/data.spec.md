@@ -4,18 +4,23 @@ Local generated runtime data for development.
 
 ## Files
 
-This folder currently contains specs only. Generated runtime data should not be committed.
+### `data.spec.md`
+- Purpose: Current-state spec for generated local runtime data.
+- Key exports or entry points: documents cache contracts and generated-file policy.
+- Important dependencies: repository documentation workflow.
 
 ## Subfolders
 
-No child folders are committed yet.
+### `audio-cache/` -> [`audio-cache.spec.md`](./audio-cache/audio-cache.spec.md)
+- Purpose: Ignored local generated TTS audio cache served by the backend.
+
 
 ## Dependencies / Contracts
 
 - External dependencies: local filesystem.
-- Internal dependencies: later audio cache work will use `data/audio-cache/`.
+- Internal dependencies: server audio cache service and `audio_assets` table.
 - Important contracts: generated audio cache files are ignored by git.
 
 ## TODOs / Technical Debt
 
-- [ ] Create audio cache management docs in Milestone 3.
+- [ ] Add cache cleanup guidance if local generated audio becomes large.

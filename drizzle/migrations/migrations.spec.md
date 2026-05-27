@@ -14,6 +14,11 @@ Ordered SQL migrations applied to local Postgres.
 - Key exports or entry points: `words`, `activities`, `activities_session_id_idx`, `activities_session_active_idx`.
 - Important dependencies: `practice_sessions`.
 
+### `0003_tts_audio_cache.sql`
+- Purpose: Creates generated TTS audio cache metadata.
+- Key exports or entry points: `audio_assets`, `audio_assets_kind_idx`.
+- Important dependencies: local filesystem cache under `data/audio-cache/`.
+
 ## Subfolders
 
 No child folders.

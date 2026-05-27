@@ -6,12 +6,12 @@ Source files for shared API contracts.
 
 ### `api.ts`
 - Purpose: Zod schemas and TypeScript types for local API payloads.
-- Key exports or entry points: health, profile, session, activity, and error schemas/types.
+- Key exports or entry points: health, profile, session, activity, audio prewarm, and error schemas/types.
 - Important dependencies: Zod, `phonics.ts`.
 
 ### `phonics.ts`
-- Purpose: Zod schemas and TypeScript types for word plans, graphemes, blend steps, activities, and activity debug state.
-- Key exports or entry points: `WordPlanSchema`, `GraphemePlanSchema`, `BlendStepSchema`, `ActivitySchema`, related types.
+- Purpose: Zod schemas and TypeScript types for word plans, graphemes, blend steps, audio asset refs, activities, and activity debug state.
+- Key exports or entry points: `WordPlanSchema`, `GraphemePlanSchema`, `BlendStepSchema`, `AudioAssetRefSchema`, `ActivitySchema`, related types.
 - Important dependencies: Zod.
 
 ### `index.ts`
@@ -27,7 +27,7 @@ No child folders.
 
 - External dependencies: Zod.
 - Internal dependencies: None.
-- Important contracts: Dates are represented as ISO strings in API responses; shared activity payloads contain serialized word plans.
+- Important contracts: Dates are represented as ISO strings in API responses; shared activity payloads contain serialized word plans and available cached audio refs.
 
 ## TODOs / Technical Debt
 

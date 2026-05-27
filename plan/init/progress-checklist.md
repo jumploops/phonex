@@ -22,11 +22,11 @@ Use this file as the execution tracker. Keep detailed implementation notes in th
 
 ## Milestone 3: TTS Audio Cache
 
-- [ ] Phase 1: audio asset schema and local cache
-- [ ] Phase 2: TTS provider integration
-- [ ] Phase 3: prewarm API and slider playback
-- [ ] Phase 4: audio quality review
-- [ ] Milestone acceptance reviewed
+- [x] Phase 1: audio asset schema and local cache
+- [x] Phase 2: TTS provider integration
+- [x] Phase 3: prewarm API and slider playback
+- [x] Phase 4: audio quality review
+- [x] Milestone acceptance reviewed
 
 ## Milestone 4: Realtime WebRTC Tutor
 

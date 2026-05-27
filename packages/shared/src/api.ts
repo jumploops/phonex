@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { ActivityDebugSchema, ActivitySchema } from "./phonics.js";
+import { ActivityDebugSchema, ActivitySchema, AudioAssetKindSchema, AudioAssetRefSchema } from "./phonics.js";
 
 export const HealthResponseSchema = z.object({
   ok: z.boolean(),
@@ -71,6 +71,53 @@ export const ActivityResponseSchema = z.object({
 });
 
 export type ActivityResponse = z.infer<typeof ActivityResponseSchema>;
+
+export const PrewarmAudioAssetsRequestSchema = z
+  .object({
+    activityId: z.string().trim().min(1).optional(),
+    word: z.string().trim().min(1).optional(),
+  })
+  .refine((value) => Boolean(value.activityId) !== Boolean(value.word), {
+    message: "Provide exactly one of activityId or word.",
+  });
+
+export type PrewarmAudioAssetsRequest = z.infer<
+  typeof PrewarmAudioAssetsRequestSchema
+>;
+
+export const AudioPrewarmStatusSchema = z.enum(["hit", "generated", "regenerated"]);
+
+export type AudioPrewarmStatus = z.infer<typeof AudioPrewarmStatusSchema>;
+
+export const AudioPrewarmResultSchema = z.object({
+  stepId: z.string().nullable(),
+  label: z.string().min(1),
+  kind: AudioAssetKindSchema,
+  status: AudioPrewarmStatusSchema,
+  asset: AudioAssetRefSchema,
+});
+
+export type AudioPrewarmResult = z.infer<typeof AudioPrewarmResultSchema>;
+
+export const AudioPrewarmDebugSchema = z.object({
+  cacheHits: z.number().int().nonnegative(),
+  generated: z.number().int().nonnegative(),
+  regenerated: z.number().int().nonnegative(),
+  providerModel: z.string().min(1),
+  voice: z.string().min(1),
+});
+
+export type AudioPrewarmDebug = z.infer<typeof AudioPrewarmDebugSchema>;
+
+export const PrewarmAudioAssetsResponseSchema = z.object({
+  assets: z.array(AudioAssetRefSchema),
+  results: z.array(AudioPrewarmResultSchema),
+  debug: AudioPrewarmDebugSchema,
+});
+
+export type PrewarmAudioAssetsResponse = z.infer<
+  typeof PrewarmAudioAssetsResponseSchema
+>;
 
 export const ErrorResponseSchema = z.object({
   error: z.string(),

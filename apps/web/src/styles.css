@@ -245,6 +245,13 @@ code {
   min-width: 0;
 }
 
+.audio-disclosure {
+  margin: -10px 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
 .debug-panel {
   margin-top: 26px;
   border-top: 1px solid var(--border);
@@ -282,6 +289,34 @@ pre {
   font-size: 0.82rem;
 }
 
+.audio-asset-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.audio-asset-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  background: #fbfcfd;
+}
+
+.audio-asset-row > div {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.audio-asset-row audio {
+  width: 100%;
+  max-width: 100%;
+}
+
 @media (max-width: 640px) {
   .app-shell {
     align-items: stretch;
@@ -295,7 +330,8 @@ pre {
   .top-bar,
   .session-panel,
   .debug-grid,
-  .control-row {
+  .control-row,
+  .audio-asset-row {
     grid-template-columns: 1fr;
   }
 

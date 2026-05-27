@@ -1,7 +1,18 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
-import type { HealthResponse, PracticeSession, Profile } from "@phonex/shared/api";
-import type { Activity, ActivityDebug, BlendStep, GraphemePlan } from "@phonex/shared/phonics";
+import type {
+  AudioPrewarmDebug,
+  HealthResponse,
+  PracticeSession,
+  Profile,
+} from "@phonex/shared/api";
+import type {
+  Activity,
+  ActivityDebug,
+  AudioAssetRef,
+  BlendStep,
+  GraphemePlan,
+} from "@phonex/shared/phonics";
 
 import {
   advanceActivity,
@@ -10,12 +21,14 @@ import {
   getCurrentActivity,
   getHealth,
   getSession,
+  prewarmActivityAudio,
 } from "./api.js";
 import "./styles.css";
 
 const SESSION_STORAGE_KEY = "phonex.currentSessionId";
 
 type LoadState = "checking" | "ready" | "error";
+type AudioLoadState = "idle" | "loading" | "ready" | "error";
 
 function stepIndexForSliderValue(value: number, steps: BlendStep[]): number {
   if (steps.length <= 1) return 0;
@@ -62,9 +75,13 @@ export function App() {
   const [isStarting, setIsStarting] = useState(false);
   const [isAdvancing, setIsAdvancing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [audioStatus, setAudioStatus] = useState<AudioLoadState>("idle");
+  const [audioError, setAudioError] = useState<string | null>(null);
+  const [audioDebug, setAudioDebug] = useState<AudioPrewarmDebug | null>(null);
   const [sliderValue, setSliderValue] = useState(0);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [practiceCue, setPracticeCue] = useState("No practice session yet.");
+  const activeAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -110,7 +127,60 @@ export function App() {
   useEffect(() => {
     setSliderValue(0);
     setCurrentStepIndex(0);
+    setAudioDebug(null);
+    setAudioError(null);
   }, [activity?.id]);
+
+  useEffect(() => {
+    if (!activity) {
+      setAudioStatus("idle");
+      return;
+    }
+
+    const activityId = activity.id;
+    let isMounted = true;
+
+    async function prewarmCurrentActivity() {
+      setAudioStatus("loading");
+      setAudioError(null);
+
+      try {
+        const response = await prewarmActivityAudio(activityId);
+        if (!isMounted) return;
+
+        setActivity((current) => {
+          if (!current || current.id !== activityId) return current;
+          return {
+            ...current,
+            audioAssets: response.assets,
+          };
+        });
+        setAudioDebug(response.debug);
+        setAudioStatus("ready");
+      } catch (prewarmError) {
+        if (!isMounted) return;
+        setAudioStatus("error");
+        setAudioError(
+          prewarmError instanceof Error
+            ? prewarmError.message
+            : "Could not prewarm audio.",
+        );
+      }
+    }
+
+    void prewarmCurrentActivity();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [activity?.id]);
+
+  useEffect(() => {
+    return () => {
+      activeAudioRef.current?.pause();
+      activeAudioRef.current = null;
+    };
+  }, []);
 
   const connectionLabel = useMemo(() => {
     if (loadState === "checking") return "Checking";
@@ -173,7 +243,7 @@ export function App() {
       setCurrentStepIndex(nextStepIndex);
       const nextStep = activity.wordPlan.blendSteps[nextStepIndex];
       setPracticeCue(nextStep ? `Listen: ${nextStep.label}` : activityPrompt(activity));
-      playPlaceholderTone(nextStepIndex);
+      playStepAudio(nextStep, nextStepIndex);
     }
   }
 
@@ -182,7 +252,7 @@ export function App() {
 
     const step = activity.wordPlan.blendSteps[currentStepIndex];
     setPracticeCue(step ? `Listen: ${step.label}` : activityPrompt(activity));
-    playPlaceholderTone(currentStepIndex);
+    playStepAudio(step, currentStepIndex);
   }
 
   function handleMyTurn() {
@@ -192,6 +262,27 @@ export function App() {
 
   const activeStep = activity?.wordPlan.blendSteps[currentStepIndex] ?? null;
   const highlightedGraphemeIds = new Set(activeStep?.graphemeIds ?? []);
+
+  function playStepAudio(step: BlendStep | undefined, stepIndex: number) {
+    if (!activity || !step) return;
+
+    const asset = audioAssetForStep(activity.audioAssets, step.id);
+    if (!asset) {
+      playPlaceholderTone(stepIndex);
+      return;
+    }
+
+    activeAudioRef.current?.pause();
+    const audio = new Audio(asset.url);
+    activeAudioRef.current = audio;
+
+    audio.play().catch((playError: unknown) => {
+      setAudioError(
+        playError instanceof Error ? playError.message : "Could not play cached audio.",
+      );
+      playPlaceholderTone(stepIndex);
+    });
+  }
 
   return (
     <main className="app-shell">
@@ -233,6 +324,7 @@ export function App() {
               activity={activity}
               activeStep={activeStep}
               highlightedGraphemeIds={highlightedGraphemeIds}
+              audioStatus={audioStatus}
               isAdvancing={isAdvancing}
               sliderValue={sliderValue}
               onListen={handleListen}
@@ -243,6 +335,9 @@ export function App() {
 
             <DebugPanel
               activity={activity}
+              audioDebug={audioDebug}
+              audioError={audioError}
+              audioStatus={audioStatus}
               debug={activityDebug}
               profileLabel={profile?.label ?? session.profileId}
               session={session}
@@ -262,10 +357,18 @@ export function App() {
   );
 }
 
+function audioAssetForStep(
+  audioAssets: AudioAssetRef[],
+  stepId: string,
+): AudioAssetRef | undefined {
+  return audioAssets.find((asset) => asset.stepId === stepId);
+}
+
 function PracticeActivity(props: {
   activity: Activity;
   activeStep: BlendStep | null;
   highlightedGraphemeIds: Set<string>;
+  audioStatus: AudioLoadState;
   isAdvancing: boolean;
   sliderValue: number;
   onListen: () => void;
@@ -317,6 +420,10 @@ function PracticeActivity(props: {
           {props.isAdvancing ? "Next..." : "Next"}
         </button>
       </div>
+
+      <p className="audio-disclosure">
+        AI-generated audio clips are cached locally. {audioStatusLabel(props.audioStatus)}
+      </p>
     </section>
   );
 }
@@ -331,6 +438,9 @@ function Grapheme(props: { grapheme: GraphemePlan; isHighlighted: boolean }) {
 
 function DebugPanel(props: {
   activity: Activity;
+  audioDebug: AudioPrewarmDebug | null;
+  audioError: string | null;
+  audioStatus: AudioLoadState;
   debug: ActivityDebug | null;
   profileLabel: string;
   session: PracticeSession;
@@ -375,6 +485,31 @@ function DebugPanel(props: {
           </span>
         </div>
         <div>
+          <span className="field-label">Audio cache</span>
+          <span>{audioStatusLabel(props.audioStatus)}</span>
+        </div>
+        <div>
+          <span className="field-label">Audio clips</span>
+          <span>
+            {props.activity.audioAssets.length} / {props.activity.wordPlan.blendSteps.length}
+          </span>
+        </div>
+        {props.audioDebug ? (
+          <div>
+            <span className="field-label">Cache result</span>
+            <span>
+              {props.audioDebug.cacheHits} hits, {props.audioDebug.generated} generated,{" "}
+              {props.audioDebug.regenerated} regenerated
+            </span>
+          </div>
+        ) : null}
+        {props.audioError ? (
+          <div>
+            <span className="field-label">Audio error</span>
+            <span>{props.audioError}</span>
+          </div>
+        ) : null}
+        <div>
           <span className="field-label">Required skills</span>
           <span>{props.activity.wordPlan.requiredSkills.join(", ")}</span>
         </div>
@@ -383,7 +518,29 @@ function DebugPanel(props: {
           <span>{props.activity.wordPlan.introducedSkills.join(", ")}</span>
         </div>
       </div>
+      {props.activity.audioAssets.length > 0 ? (
+        <div className="audio-asset-list">
+          {props.activity.audioAssets.map((asset) => (
+            <div className="audio-asset-row" key={asset.id}>
+              <div>
+                <span className="field-label">{asset.kind}</span>
+                <span>
+                  {asset.label} · {asset.voice}
+                </span>
+              </div>
+              <audio controls src={asset.url} />
+            </div>
+          ))}
+        </div>
+      ) : null}
       <pre>{JSON.stringify(props.activity.wordPlan, null, 2)}</pre>
     </details>
   );
+}
+
+function audioStatusLabel(status: AudioLoadState): string {
+  if (status === "loading") return "Prewarming";
+  if (status === "ready") return "Cached";
+  if (status === "error") return "Needs TTS";
+  return "Idle";
 }
