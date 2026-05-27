@@ -1,0 +1,70 @@
+# Phonex
+
+Root workspace for the adult-tested local prototype of the AI-assisted early reading practice app.
+
+## Files
+
+### `AGENTS.md`
+- Purpose: Operating procedures for humans and code assistants working in this repository.
+- Key exports or entry points: Repository rules, setup commands, documentation workflow, and current contracts.
+- Important dependencies: Complements this root spec and the milestone plans in `plan/init/`.
+
+### `README.md`
+- Purpose: Human quick start for local setup.
+- Key exports or entry points: Dependency install, local Postgres setup, migration, and dev commands.
+- Important dependencies: `.env.example`, `pnpm`, local Postgres.
+
+### `package.json`
+- Purpose: Root `pnpm` workspace manifest and command entrypoint.
+- Key exports or entry points: `pnpm dev`, `pnpm build`, `pnpm typecheck`, `pnpm test`, `pnpm db:migrate`.
+- Important dependencies: `concurrently`, `typescript`, workspace packages.
+
+### `pnpm-workspace.yaml`
+- Purpose: Declares workspace package globs for apps and packages.
+- Key exports or entry points: `apps/*`, `packages/*`.
+- Important dependencies: `pnpm`.
+
+### `tsconfig.base.json`
+- Purpose: Shared TypeScript compiler defaults.
+- Key exports or entry points: strict ES2022 settings inherited by workspace packages.
+- Important dependencies: TypeScript.
+
+### `.env.example`
+- Purpose: Documents required local environment variables.
+- Key exports or entry points: `DATABASE_URL`, `API_HOST`, `API_PORT`, `WEB_PORT`.
+- Important dependencies: Local Postgres.
+
+### `.gitignore`
+- Purpose: Keeps generated dependencies, builds, local env files, and audio cache files out of git.
+- Key exports or entry points: ignores `node_modules/`, `dist/`, `.env*`, and `data/audio-cache/`.
+- Important dependencies: None.
+
+## Subfolders
+
+### `apps/` -> [`apps.spec.md`](./apps/apps.spec.md)
+- Purpose: Runnable application packages.
+
+### `packages/` -> [`packages.spec.md`](./packages/packages.spec.md)
+- Purpose: Shared internal libraries.
+
+### `drizzle/` -> [`drizzle.spec.md`](./drizzle/drizzle.spec.md)
+- Purpose: SQL migrations for local Postgres.
+
+### `data/` -> [`data.spec.md`](./data/data.spec.md)
+- Purpose: Local generated runtime data.
+
+### `plan/` -> [`plan.spec.md`](./plan/plan.spec.md)
+- Purpose: Intent docs and milestone implementation plans.
+
+### `reference/` -> [`reference.spec.md`](./reference/reference.spec.md)
+- Purpose: Product and initial v0 scope reference material.
+
+## Dependencies / Contracts
+
+- External dependencies: Node.js 22+, pnpm 10+, local Postgres 17+.
+- Internal dependencies: Root commands orchestrate `apps/server`, `apps/web`, and internal packages.
+- Important contracts: v0 is adult-test only, uses local Postgres through `DATABASE_URL`, and does not require Docker for the database.
+
+## TODOs / Technical Debt
+
+- [ ] Add folder specs for new source folders as later milestones create more implementation surface.

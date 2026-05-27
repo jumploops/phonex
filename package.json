@@ -1,0 +1,18 @@
+{
+  "name": "phonex",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.11.0",
+  "scripts": {
+    "dev": "concurrently -n server,web -c cyan,green \"pnpm --filter @phonex/server dev\" \"pnpm --filter @phonex/web dev\"",
+    "build": "pnpm -r --sort build",
+    "typecheck": "pnpm -r --sort typecheck",
+    "test": "pnpm -r --sort test",
+    "db:migrate": "pnpm --filter @phonex/server db:migrate"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.3"
+  }
+}

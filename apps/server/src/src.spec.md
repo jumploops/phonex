@@ -1,0 +1,38 @@
+# src
+
+Server source for app startup, route registration, environment loading, database access, and practice session services.
+
+## Files
+
+### `index.ts`
+- Purpose: Server process entrypoint.
+- Key exports or entry points: starts Fastify with configured host and port.
+- Important dependencies: `createServer`, `env`, `closeDatabase`.
+
+### `server.ts`
+- Purpose: Fastify app factory and route registration.
+- Key exports or entry points: `createServer`.
+- Important dependencies: `@fastify/cors`, `@phonex/shared/api`, practice service functions.
+
+### `env.ts`
+- Purpose: Loads local `.env` files and validates required server environment.
+- Key exports or entry points: `env`.
+- Important dependencies: `dotenv`, `DATABASE_URL`.
+
+## Subfolders
+
+### `db/` -> [`db.spec.md`](./db/db.spec.md)
+- Purpose: Drizzle schema, Postgres client, and migration runner.
+
+### `services/` -> [`services.spec.md`](./services/services.spec.md)
+- Purpose: Domain services for profiles and practice sessions.
+
+## Dependencies / Contracts
+
+- External dependencies: Fastify runtime and Postgres.
+- Internal dependencies: Shared API schemas and local database schema.
+- Important contracts: API responses serialize dates as ISO strings.
+
+## TODOs / Technical Debt
+
+- [ ] Add structured route schemas if Fastify validation becomes useful after the API grows.

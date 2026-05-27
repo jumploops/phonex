@@ -6,11 +6,11 @@ Use this file as the execution tracker. Keep detailed implementation notes in th
 
 ## Milestone 1: Local App Shell
 
-- [ ] Phase 0: repo and tooling scaffold
-- [ ] Phase 1: local Postgres and schema baseline
-- [ ] Phase 2: web and server shell
-- [ ] Phase 3: developer workflow and docs
-- [ ] Milestone acceptance reviewed
+- [x] Phase 0: repo and tooling scaffold
+- [x] Phase 1: local Postgres and schema baseline
+- [x] Phase 2: web and server shell
+- [x] Phase 3: developer workflow and docs
+- [x] Milestone acceptance reviewed
 
 ## Milestone 2: Phonics Engine + Word Card
 

@@ -1,0 +1,48 @@
+import type {
+  CreateDevProfileResponse,
+  HealthResponse,
+  SessionResponse,
+} from "@phonex/shared/api";
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...init?.headers,
+    },
+  });
+
+  const payload = (await response.json()) as unknown;
+  if (!response.ok) {
+    const detail =
+      typeof payload === "object" && payload && "detail" in payload
+        ? String(payload.detail)
+        : response.statusText;
+    throw new Error(detail);
+  }
+
+  return payload as T;
+}
+
+export function getHealth(): Promise<HealthResponse> {
+  return request<HealthResponse>("/health");
+}
+
+export function createDevProfile(): Promise<CreateDevProfileResponse> {
+  return request<CreateDevProfileResponse>("/api/profiles/dev", {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+}
+
+export function createSession(profileId: string): Promise<SessionResponse> {
+  return request<SessionResponse>("/api/sessions", {
+    method: "POST",
+    body: JSON.stringify({ profileId, mode: "guided_practice" }),
+  });
+}
+
+export function getSession(sessionId: string): Promise<SessionResponse> {
+  return request<SessionResponse>(`/api/sessions/${encodeURIComponent(sessionId)}`);
+}

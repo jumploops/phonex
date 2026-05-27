@@ -1,0 +1,34 @@
+# db
+
+Database schema, client, health check, and local migration runner.
+
+## Files
+
+### `schema.ts`
+- Purpose: Drizzle table definitions for Milestone 1 persistence.
+- Key exports or entry points: `profiles`, `practiceSessions`, `ProfileRow`, `PracticeSessionRow`.
+- Important dependencies: `drizzle-orm/pg-core`.
+
+### `client.ts`
+- Purpose: Shared Postgres pool and Drizzle client.
+- Key exports or entry points: `pool`, `db`, `checkDatabase`, `closeDatabase`.
+- Important dependencies: `pg`, `drizzle-orm/node-postgres`, `env`.
+
+### `migrate.ts`
+- Purpose: Local SQL migration runner for files in `drizzle/migrations`.
+- Key exports or entry points: package script `pnpm --filter @phonex/server db:migrate`.
+- Important dependencies: local Postgres through `DATABASE_URL`.
+
+## Subfolders
+
+No child folders.
+
+## Dependencies / Contracts
+
+- External dependencies: local Postgres.
+- Internal dependencies: root `drizzle/migrations` folder.
+- Important contracts: migrations are applied once and tracked in `schema_migrations`.
+
+## TODOs / Technical Debt
+
+- [ ] Revisit whether to adopt Drizzle Kit metadata once schema generation becomes useful.
