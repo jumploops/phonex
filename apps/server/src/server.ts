@@ -32,6 +32,11 @@ import {
   serializeProfile,
   serializeSession,
 } from "./services/practice.js";
+import {
+  createRealtimeCall,
+  RealtimeInputError,
+  RealtimeProviderError,
+} from "./services/realtime.js";
 
 function sendError(reply: FastifyReply, statusCode: number, error: string, detail?: string) {
   return reply.code(statusCode).send({
@@ -54,6 +59,14 @@ export function createServer() {
   app.register(cors, {
     origin: true,
   });
+
+  app.addContentTypeParser(
+    ["application/sdp", "text/plain"],
+    { parseAs: "string" },
+    (_request, body, done) => {
+      done(null, body);
+    },
+  );
 
   app.get("/health", async (_request, reply) => {
     try {
@@ -232,6 +245,51 @@ export function createServer() {
 
       if (error instanceof AudioProviderError) {
         return sendError(reply, 503, "audio_generation_unavailable", error.message);
+      }
+
+      throw error;
+    }
+  });
+
+  app.post("/api/realtime/call", async (request, reply) => {
+    const query = request.query as { sessionId?: string };
+    const sessionId = query.sessionId;
+    const sdpOffer = typeof request.body === "string" ? request.body : "";
+
+    if (!sessionId) {
+      return sendError(reply, 400, "missing_session_id");
+    }
+
+    try {
+      const realtimeCall = await createRealtimeCall({
+        sessionId,
+        sdpOffer,
+      });
+
+      request.log.info(
+        {
+          callId: realtimeCall.callId,
+          model: realtimeCall.model,
+          sessionId: realtimeCall.sessionId,
+        },
+        "Created Realtime call",
+      );
+
+      return reply.send(realtimeCall);
+    } catch (error) {
+      if (error instanceof RealtimeInputError) {
+        const isMissingSession = error.message.startsWith("Session not found:");
+        return sendError(
+          reply,
+          isMissingSession ? 404 : 400,
+          isMissingSession ? "realtime_session_not_found" : "invalid_realtime_request",
+          error.message,
+        );
+      }
+
+      if (error instanceof RealtimeProviderError) {
+        request.log.error({ error }, "Realtime provider call failed");
+        return sendError(reply, 503, "realtime_unavailable", error.message);
       }
 
       throw error;

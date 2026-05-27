@@ -7,7 +7,7 @@ Fastify backend for local API endpoints, local Postgres persistence, and develop
 ### `package.json`
 - Purpose: Server package manifest and scripts.
 - Key exports or entry points: `dev`, `build`, `start`, `typecheck`, `test`, `db:migrate`.
-- Important dependencies: Fastify, Drizzle ORM, pg, dotenv, Zod, `@phonex/shared`, `@phonex/phonics`, OpenAI TTS through `fetch`.
+- Important dependencies: Fastify, Drizzle ORM, pg, dotenv, Zod, `@phonex/shared`, `@phonex/phonics`, `@phonex/prompts`, OpenAI TTS and Realtime through `fetch`.
 
 ### `tsconfig.json`
 - Purpose: TypeScript config for the server package.
@@ -21,9 +21,9 @@ Fastify backend for local API endpoints, local Postgres persistence, and develop
 
 ## Dependencies / Contracts
 
-- External dependencies: local Postgres through `DATABASE_URL`; OpenAI TTS through `OPENAI_API_KEY` only when generating missing audio cache files.
+- External dependencies: local Postgres through `DATABASE_URL`; OpenAI API through `OPENAI_API_KEY` when generating missing audio cache files or creating Realtime calls.
 - Internal dependencies: `@phonex/shared` request and response schemas.
-- Important contracts: Server startup requires `DATABASE_URL`; v0 has no auth and uses a single adult dev profile endpoint; lesson progression and audio cache metadata are backend-owned.
+- Important contracts: Server startup requires `DATABASE_URL`; v0 has no auth and uses a single adult dev profile endpoint; lesson progression, audio cache metadata, and privileged Realtime session config are backend-owned.
 
 ## TODOs / Technical Debt
 

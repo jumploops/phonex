@@ -30,10 +30,10 @@ Use this file as the execution tracker. Keep detailed implementation notes in th
 
 ## Milestone 4: Realtime WebRTC Tutor
 
-- [ ] Phase 1: browser Realtime client shell
-- [ ] Phase 2: Realtime call endpoint
-- [ ] Phase 3: tutor prompt and session config
-- [ ] Phase 4: connection observability
+- [x] Phase 1: browser Realtime client shell
+- [x] Phase 2: Realtime call endpoint
+- [x] Phase 3: tutor prompt and session config
+- [x] Phase 4: connection observability
 - [ ] Milestone acceptance reviewed
 
 ## Milestone 5: Sideband Tools + UI Patches

@@ -119,6 +119,17 @@ export type PrewarmAudioAssetsResponse = z.infer<
   typeof PrewarmAudioAssetsResponseSchema
 >;
 
+export const RealtimeCallResponseSchema = z.object({
+  sessionId: z.string(),
+  callId: z.string().nullable(),
+  sdp: z.string().min(1),
+  model: z.string().min(1),
+  voice: z.string().min(1),
+  createdAt: z.string(),
+});
+
+export type RealtimeCallResponse = z.infer<typeof RealtimeCallResponseSchema>;
+
 export const ErrorResponseSchema = z.object({
   error: z.string(),
   detail: z.string().optional(),

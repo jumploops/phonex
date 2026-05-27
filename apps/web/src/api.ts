@@ -3,6 +3,7 @@ import type {
   CreateDevProfileResponse,
   HealthResponse,
   PrewarmAudioAssetsResponse,
+  RealtimeCallResponse,
   SessionResponse,
 } from "@phonex/shared/api";
 
@@ -70,4 +71,31 @@ export function prewarmActivityAudio(activityId: string): Promise<PrewarmAudioAs
     method: "POST",
     body: JSON.stringify({ activityId }),
   });
+}
+
+export async function createRealtimeCall(input: {
+  sessionId: string;
+  sdpOffer: string;
+}): Promise<RealtimeCallResponse> {
+  const response = await fetch(
+    `/api/realtime/call?sessionId=${encodeURIComponent(input.sessionId)}`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/sdp",
+      },
+      body: input.sdpOffer,
+    },
+  );
+
+  const payload = (await response.json()) as unknown;
+  if (!response.ok) {
+    const detail =
+      typeof payload === "object" && payload && "detail" in payload
+        ? String(payload.detail)
+        : response.statusText;
+    throw new Error(detail);
+  }
+
+  return payload as RealtimeCallResponse;
 }

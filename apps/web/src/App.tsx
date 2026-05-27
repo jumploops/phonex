@@ -23,6 +23,11 @@ import {
   getSession,
   prewarmActivityAudio,
 } from "./api.js";
+import {
+  startRealtimeSession,
+  type RealtimeClientHandle,
+  type RealtimeClientState,
+} from "./realtimeClient.js";
 import "./styles.css";
 
 const SESSION_STORAGE_KEY = "phonex.currentSessionId";
@@ -78,10 +83,22 @@ export function App() {
   const [audioStatus, setAudioStatus] = useState<AudioLoadState>("idle");
   const [audioError, setAudioError] = useState<string | null>(null);
   const [audioDebug, setAudioDebug] = useState<AudioPrewarmDebug | null>(null);
+  const [voiceStatus, setVoiceStatus] = useState<RealtimeClientState>("idle");
+  const [voiceCallId, setVoiceCallId] = useState<string | null>(null);
+  const [voiceModel, setVoiceModel] = useState<string | null>(null);
+  const [voiceName, setVoiceName] = useState<string | null>(null);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [voiceMuted, setVoiceMuted] = useState(false);
+  const [voiceStartedAt, setVoiceStartedAt] = useState<string | null>(null);
+  const [voiceConnectedAt, setVoiceConnectedAt] = useState<string | null>(null);
+  const [voiceClosedAt, setVoiceClosedAt] = useState<string | null>(null);
+  const [voiceLastEventType, setVoiceLastEventType] = useState<string | null>(null);
+  const [voiceEventCount, setVoiceEventCount] = useState(0);
   const [sliderValue, setSliderValue] = useState(0);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [practiceCue, setPracticeCue] = useState("No practice session yet.");
   const activeAudioRef = useRef<HTMLAudioElement | null>(null);
+  const realtimeHandleRef = useRef<RealtimeClientHandle | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -179,6 +196,8 @@ export function App() {
     return () => {
       activeAudioRef.current?.pause();
       activeAudioRef.current = null;
+      realtimeHandleRef.current?.close();
+      realtimeHandleRef.current = null;
     };
   }, []);
 
@@ -260,6 +279,73 @@ export function App() {
     setPracticeCue("Your turn.");
   }
 
+  async function handleStartVoice() {
+    if (!session || realtimeHandleRef.current) return;
+
+    setVoiceError(null);
+    setVoiceStartedAt(new Date().toISOString());
+    setVoiceClosedAt(null);
+    setVoiceConnectedAt(null);
+    setVoiceCallId(null);
+    setVoiceModel(null);
+    setVoiceName(null);
+    setVoiceLastEventType(null);
+    setVoiceEventCount(0);
+    setVoiceMuted(false);
+
+    try {
+      realtimeHandleRef.current = await startRealtimeSession({
+        sessionId: session.id,
+        callbacks: {
+          onCallReady: (call) => {
+            setVoiceCallId(call.callId);
+            setVoiceModel(call.model);
+            setVoiceName(call.voice);
+          },
+          onError: (message) => {
+            setVoiceError(message);
+          },
+          onEvent: (event) => {
+            setVoiceLastEventType(event.type);
+            setVoiceEventCount((count) => count + 1);
+          },
+          onStateChange: (state) => {
+            setVoiceStatus(state);
+            if (state === "connected") setVoiceConnectedAt(new Date().toISOString());
+            if (state === "closed") {
+              setVoiceClosedAt(new Date().toISOString());
+              setVoiceMuted(false);
+              realtimeHandleRef.current = null;
+            }
+            if (state === "error") {
+              setVoiceMuted(false);
+              realtimeHandleRef.current = null;
+            }
+          },
+        },
+      });
+    } catch {
+      setVoiceStatus("error");
+    }
+  }
+
+  function handleToggleVoiceMute() {
+    const handle = realtimeHandleRef.current;
+    if (!handle) return;
+
+    const nextMuted = !voiceMuted;
+    handle.setMuted(nextMuted);
+    setVoiceMuted(nextMuted);
+  }
+
+  function handleEndVoice() {
+    realtimeHandleRef.current?.close();
+    realtimeHandleRef.current = null;
+    setVoiceMuted(false);
+    setVoiceClosedAt(new Date().toISOString());
+    setVoiceStatus("closed");
+  }
+
   const activeStep = activity?.wordPlan.blendSteps[currentStepIndex] ?? null;
   const highlightedGraphemeIds = new Set(activeStep?.graphemeIds ?? []);
 
@@ -333,6 +419,15 @@ export function App() {
               onSliderChange={handleSliderChange}
             />
 
+            <VoiceControls
+              canStart={Boolean(session)}
+              isMuted={voiceMuted}
+              status={voiceStatus}
+              onEnd={handleEndVoice}
+              onStart={handleStartVoice}
+              onToggleMute={handleToggleVoiceMute}
+            />
+
             <DebugPanel
               activity={activity}
               audioDebug={audioDebug}
@@ -341,6 +436,16 @@ export function App() {
               debug={activityDebug}
               profileLabel={profile?.label ?? session.profileId}
               session={session}
+              voiceCallId={voiceCallId}
+              voiceClosedAt={voiceClosedAt}
+              voiceConnectedAt={voiceConnectedAt}
+              voiceError={voiceError}
+              voiceEventCount={voiceEventCount}
+              voiceLastEventType={voiceLastEventType}
+              voiceModel={voiceModel}
+              voiceName={voiceName}
+              voiceStartedAt={voiceStartedAt}
+              voiceStatus={voiceStatus}
             />
           </>
         ) : session ? (
@@ -428,6 +533,43 @@ function PracticeActivity(props: {
   );
 }
 
+function VoiceControls(props: {
+  canStart: boolean;
+  isMuted: boolean;
+  status: RealtimeClientState;
+  onEnd: () => void;
+  onStart: () => void;
+  onToggleMute: () => void;
+}) {
+  const isConnecting =
+    props.status === "requesting_microphone" || props.status === "connecting";
+  const isLive = props.status === "connected" || props.status === "muted";
+
+  return (
+    <section className="voice-panel" aria-label="Voice tutor">
+      <div>
+        <span className="field-label">Voice</span>
+        <strong>{voiceStatusLabel(props.status)}</strong>
+      </div>
+      <div className="voice-controls">
+        <button
+          type="button"
+          disabled={!props.canStart || isConnecting || isLive}
+          onClick={props.onStart}
+        >
+          {isConnecting ? "Starting..." : "Start voice"}
+        </button>
+        <button type="button" disabled={!isLive} onClick={props.onToggleMute}>
+          {props.isMuted ? "Unmute" : "Mute"}
+        </button>
+        <button type="button" disabled={!isLive && !isConnecting} onClick={props.onEnd}>
+          End
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function Grapheme(props: { grapheme: GraphemePlan; isHighlighted: boolean }) {
   return (
     <span className={`grapheme ${props.isHighlighted ? "is-highlighted" : ""}`}>
@@ -444,6 +586,16 @@ function DebugPanel(props: {
   debug: ActivityDebug | null;
   profileLabel: string;
   session: PracticeSession;
+  voiceCallId: string | null;
+  voiceClosedAt: string | null;
+  voiceConnectedAt: string | null;
+  voiceError: string | null;
+  voiceEventCount: number;
+  voiceLastEventType: string | null;
+  voiceModel: string | null;
+  voiceName: string | null;
+  voiceStartedAt: string | null;
+  voiceStatus: RealtimeClientState;
 }) {
   return (
     <details className="debug-panel">
@@ -494,6 +646,53 @@ function DebugPanel(props: {
             {props.activity.audioAssets.length} / {props.activity.wordPlan.blendSteps.length}
           </span>
         </div>
+        <div>
+          <span className="field-label">Voice status</span>
+          <span>{voiceStatusLabel(props.voiceStatus)}</span>
+        </div>
+        <div>
+          <span className="field-label">Realtime call</span>
+          <code>{props.voiceCallId ?? "none"}</code>
+        </div>
+        <div>
+          <span className="field-label">Realtime model</span>
+          <span>{props.voiceModel ?? "none"}</span>
+        </div>
+        <div>
+          <span className="field-label">Realtime voice</span>
+          <span>{props.voiceName ?? "none"}</span>
+        </div>
+        <div>
+          <span className="field-label">Realtime events</span>
+          <span>
+            {props.voiceEventCount}
+            {props.voiceLastEventType ? `, last ${props.voiceLastEventType}` : ""}
+          </span>
+        </div>
+        {props.voiceStartedAt ? (
+          <div>
+            <span className="field-label">Voice started</span>
+            <span>{props.voiceStartedAt}</span>
+          </div>
+        ) : null}
+        {props.voiceConnectedAt ? (
+          <div>
+            <span className="field-label">Voice connected</span>
+            <span>{props.voiceConnectedAt}</span>
+          </div>
+        ) : null}
+        {props.voiceClosedAt ? (
+          <div>
+            <span className="field-label">Voice closed</span>
+            <span>{props.voiceClosedAt}</span>
+          </div>
+        ) : null}
+        {props.voiceError ? (
+          <div>
+            <span className="field-label">Voice error</span>
+            <span>{props.voiceError}</span>
+          </div>
+        ) : null}
         {props.audioDebug ? (
           <div>
             <span className="field-label">Cache result</span>
@@ -542,5 +741,15 @@ function audioStatusLabel(status: AudioLoadState): string {
   if (status === "loading") return "Prewarming";
   if (status === "ready") return "Cached";
   if (status === "error") return "Needs TTS";
+  return "Idle";
+}
+
+function voiceStatusLabel(status: RealtimeClientState): string {
+  if (status === "requesting_microphone") return "Mic";
+  if (status === "connecting") return "Connecting";
+  if (status === "connected") return "Connected";
+  if (status === "muted") return "Muted";
+  if (status === "closed") return "Closed";
+  if (status === "error") return "Error";
   return "Idle";
 }

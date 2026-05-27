@@ -47,3 +47,7 @@ This milestone intentionally does not add backend tools yet. It validates the me
 - Verify current OpenAI Realtime model, WebRTC endpoint, and payload shape.
 - Decide whether push-to-talk is required for Milestone 6 scoring.
 - Decide which connection events should be persisted versus only shown in debug.
+
+## Implementation Note
+
+The code path is implemented against the official WebRTC call flow using backend-owned session configuration. Automated verification should not click Start Voice without explicit approval because that can transmit local microphone audio to OpenAI.

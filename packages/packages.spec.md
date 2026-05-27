@@ -15,7 +15,7 @@ This folder currently contains package subfolders only.
 - Purpose: Deterministic seed word plans and v0 phonics progression helpers.
 
 ### `prompts/` -> [`prompts.spec.md`](./prompts/prompts.spec.md)
-- Purpose: Placeholder package for Realtime and structured-output prompts added in later milestones.
+- Purpose: Prompt and provider-session configuration builders.
 
 ## Dependencies / Contracts
 
@@ -25,4 +25,4 @@ This folder currently contains package subfolders only.
 
 ## TODOs / Technical Debt
 
-- [ ] Fill `prompts` with real contracts in later milestones.
+- [ ] Add structured-output word explorer prompts in later milestones.

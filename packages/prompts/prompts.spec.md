@@ -1,6 +1,6 @@
 # prompts
 
-Placeholder package for Realtime and structured-output prompt builders.
+Prompt builders and provider session configuration helpers.
 
 ## Files
 
@@ -17,14 +17,14 @@ Placeholder package for Realtime and structured-output prompt builders.
 ## Subfolders
 
 ### `src/` -> [`src.spec.md`](./src/src.spec.md)
-- Purpose: Prompt source placeholder.
+- Purpose: Realtime tutor prompt and session config source.
 
 ## Dependencies / Contracts
 
 - External dependencies: TypeScript.
-- Internal dependencies: None yet.
+- Internal dependencies: None.
 - Important contracts: Prompt builders must not own product decisions; backend tools own lesson and scoring decisions.
 
 ## TODOs / Technical Debt
 
-- [ ] Add Realtime tutor prompt builders in Milestone 4.
+- [ ] Add structured word-plan generation prompts during the word explorer milestone.

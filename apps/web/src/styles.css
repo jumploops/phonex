@@ -102,7 +102,8 @@ h1 {
 }
 
 .start-button,
-.control-row button {
+.control-row button,
+.voice-controls button {
   min-width: 180px;
   min-height: 52px;
   border: 0;
@@ -119,7 +120,8 @@ h1 {
 }
 
 .start-button:disabled,
-.control-row button:disabled {
+.control-row button:disabled,
+.voice-controls button:disabled {
   cursor: not-allowed;
   opacity: 0.58;
 }
@@ -252,6 +254,35 @@ code {
   text-align: center;
 }
 
+.voice-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  margin-top: 22px;
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+}
+
+.voice-panel > div:first-child {
+  display: grid;
+  gap: 4px;
+}
+
+.voice-panel strong {
+  color: var(--ink);
+  font-size: 1.05rem;
+}
+
+.voice-controls {
+  display: flex;
+  gap: 10px;
+}
+
+.voice-controls button {
+  min-width: 124px;
+}
+
 .debug-panel {
   margin-top: 26px;
   border-top: 1px solid var(--border);
@@ -331,7 +362,13 @@ pre {
   .session-panel,
   .debug-grid,
   .control-row,
-  .audio-asset-row {
+  .audio-asset-row,
+  .voice-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .voice-controls {
+    display: grid;
     grid-template-columns: 1fr;
   }
 

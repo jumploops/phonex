@@ -1,12 +1,12 @@
 # src
 
-Source placeholder for future prompt builders.
+Source for prompt builders and provider session configuration.
 
 ## Files
 
 ### `index.ts`
-- Purpose: Placeholder export proving package wiring.
-- Key exports or entry points: `promptsPackageReady`.
+- Purpose: Builds Realtime tutor instructions and Realtime session config.
+- Key exports or entry points: `buildRealtimeTutorInstructions`, `buildRealtimeSessionConfig`, related input/config types.
 - Important dependencies: None.
 
 ## Subfolders
@@ -17,8 +17,8 @@ No child folders.
 
 - External dependencies: None.
 - Internal dependencies: None.
-- Important contracts: Future prompt builders should be provider-adapter friendly.
+- Important contracts: Prompts keep spoken tutor behavior bounded and do not make lesson, scoring, progression, or word-explorer decisions.
 
 ## TODOs / Technical Debt
 
-- [ ] Replace placeholder export with prompt builders in later milestones.
+- [ ] Revisit tutor instructions after sideband tools and scoring exist.

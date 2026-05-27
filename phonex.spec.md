@@ -31,8 +31,8 @@ Root workspace for the adult-tested local prototype of the AI-assisted early rea
 
 ### `.env.example`
 - Purpose: Documents required local environment variables.
-- Key exports or entry points: `DATABASE_URL`, `API_HOST`, `API_PORT`, `WEB_PORT`, optional OpenAI TTS settings.
-- Important dependencies: Local Postgres and OpenAI TTS only for cache misses.
+- Key exports or entry points: `DATABASE_URL`, `API_HOST`, `API_PORT`, `WEB_PORT`, optional OpenAI TTS and Realtime settings.
+- Important dependencies: Local Postgres and OpenAI API only for cache misses or Realtime voice.
 
 ### `.gitignore`
 - Purpose: Keeps generated dependencies, builds, local env files, and audio cache files out of git.
@@ -63,8 +63,8 @@ Root workspace for the adult-tested local prototype of the AI-assisted early rea
 
 - External dependencies: Node.js 22+, pnpm 10+, local Postgres 17+.
 - Internal dependencies: Root commands orchestrate `apps/server`, `apps/web`, and internal packages.
-- Important contracts: v0 is adult-test only, uses local Postgres through `DATABASE_URL`, caches generated audio under `data/audio-cache/`, and does not require Docker for the database.
+- Important contracts: v0 is adult-test only, uses local Postgres through `DATABASE_URL`, caches generated audio under `data/audio-cache/`, routes Realtime calls through the backend, and does not require Docker for the database.
 
 ## TODOs / Technical Debt
 
-- [ ] Add Realtime contracts as later milestones create more implementation surface.
+- [ ] Add sideband tool and UI patch contracts as later milestones create more implementation surface.

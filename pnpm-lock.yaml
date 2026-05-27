@@ -23,6 +23,9 @@ importers:
       '@phonex/phonics':
         specifier: workspace:*
         version: link:../../packages/phonics
+      '@phonex/prompts':
+        specifier: workspace:*
+        version: link:../../packages/prompts
       '@phonex/shared':
         specifier: workspace:*
         version: link:../../packages/shared

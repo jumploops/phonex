@@ -15,7 +15,7 @@ Top-level areas:
 - `apps/web/`: Vite React browser app.
 - `packages/shared/`: Shared API schemas and TypeScript types.
 - `packages/phonics/`: Deterministic seed word plans and v0 phonics progression helpers.
-- `packages/prompts/`: Prompt builder package placeholder for later Realtime milestones.
+- `packages/prompts/`: Realtime tutor prompt and session configuration builders.
 - `drizzle/`: SQL migrations for local Postgres.
 - `data/audio-cache/`: Generated local TTS audio files, ignored except for its spec.
 - `plan/`: Intent docs and milestone plans.
@@ -26,7 +26,7 @@ Core concepts:
 - Adult-only prototype usage until privacy, safety, parental account, data retention, and compliance work exists.
 - Local Postgres as the primary v0 database path.
 - Backend-owned learning rules, progression, scoring, persistence, and UI state.
-- Future Realtime coach owns voice and pacing only; it must use backend tools for product decisions.
+- Realtime coach owns voice and pacing only; it must use backend tools for product decisions once tool support exists.
 
 For current-state details, see [`phonex.spec.md`](./phonex.spec.md).
 
@@ -211,7 +211,7 @@ The current local prototype has no auth. It uses one explicit adult dev profile,
 
 - The server requires `DATABASE_URL`.
 - Local Postgres is the primary database path.
-- `OPENAI_API_KEY` is required only when generating missing TTS cache files.
+- `OPENAI_API_KEY` is required when generating missing TTS cache files or starting Realtime voice.
 - `POST /api/dev/reset` is local-development only and must not be available in production.
 
 ### 6.3) API Surface
@@ -228,6 +228,7 @@ POST /api/sessions/:sessionId/activity/next
 GET  /api/activities/:activityId
 GET  /api/audio-assets/:audioAssetId
 POST /api/audio-assets/prewarm
+POST /api/realtime/call
 POST /api/dev/reset
 ```
 

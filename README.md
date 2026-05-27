@@ -22,8 +22,8 @@ Phonex is an adult-tested local prototype for an AI-assisted early reading pract
    cp .env.example .env
    ```
 
-   `OPENAI_API_KEY` is only required when generating new TTS audio cache files.
-   Existing cached clips can be served without it.
+   `OPENAI_API_KEY` is required when generating new TTS audio cache files or
+   starting Realtime voice. Existing cached clips can be served without it.
 
 4. Run migrations:
 

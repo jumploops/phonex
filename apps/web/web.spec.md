@@ -31,10 +31,10 @@ Vite React browser app for the local adult-tested practice shell.
 
 ## Dependencies / Contracts
 
-- External dependencies: browser fetch, audio element, and Web Audio fallback APIs.
+- External dependencies: browser fetch, audio element, Web Audio fallback, WebRTC, and microphone APIs.
 - Internal dependencies: Fastify API under `/api` and `/health`.
-- Important contracts: local session ID is persisted in `localStorage` under `phonex.currentSessionId`; activity reads and audio prewarm requests are made through the server API.
+- Important contracts: local session ID is persisted in `localStorage` under `phonex.currentSessionId`; activity reads, audio prewarm requests, and Realtime call setup are made through the server API.
 
 ## TODOs / Technical Debt
 
-- [ ] Revisit visual treatment after Realtime voice controls exist.
+- [ ] Revisit voice control UX after scoring and push-to-talk requirements are clearer.

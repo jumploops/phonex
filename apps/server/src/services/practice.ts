@@ -11,7 +11,7 @@ import {
   type ProfileRow,
 } from "../db/schema.js";
 
-const DEV_PROFILE_ID = "profile_dev_adult";
+export const DEV_PROFILE_ID = "profile_dev_adult";
 
 export { checkDatabase };
 
@@ -93,6 +93,25 @@ export async function getPracticeSession(
   return db.query.practiceSessions.findFirst({
     where: eq(practiceSessions.id, sessionId),
   });
+}
+
+export async function updatePracticeSessionRealtimeCallId(input: {
+  sessionId: string;
+  realtimeCallId: string;
+}): Promise<PracticeSessionRow> {
+  const [session] = await db
+    .update(practiceSessions)
+    .set({
+      realtimeCallId: input.realtimeCallId,
+    })
+    .where(eq(practiceSessions.id, input.sessionId))
+    .returning();
+
+  if (!session) {
+    throw new Error(`Session not found: ${input.sessionId}`);
+  }
+
+  return session;
 }
 
 export async function resetDevData(): Promise<void> {
