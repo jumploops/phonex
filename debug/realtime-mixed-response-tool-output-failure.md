@@ -120,6 +120,66 @@ This weakens the "mixed spoken/tool response only" hypothesis. The likely issue 
 - the sideband and browser are seeing mirrored events, but only one side is accepted as the writer for tool outputs,
 - or we are missing a race/correlation detail because diagnostics do not yet show outbound `conversation.item.create` payload metadata.
 
+## Follow-Up: Mixed Spoken `advance_after_success` Strands The Flow
+
+After adding richer diagnostics, a later trace showed the tutor saying it would check progress and continue, while also emitting `advance_after_success` in the same response:
+
+```text
+response.done tool-call summary
+  response_id=resp_DkJvtDXZCwFziSCRRfVpy
+  hasSpokenOutput=true
+  output=[
+    { type=message },
+    {
+      type=function_call,
+      call_id=call_28NLJnZu5NFkgKoH,
+      name=advance_after_success,
+      arguments={"stateRevision":5,"expected":"at","heard":"at","confidenceLabel":"clear","matchedExpected":true,"repeatNumber":2}
+    }
+  ]
+
+sideband
+  Realtime skipped 1 function call(s) from mixed spoken/tool response ... to avoid invalid provider tool output.
+```
+
+The current guard prevents `invalid_tool_call_id`, but it also drops useful learner-attempt evidence. For `advance_after_success`, that strands the flow: the tutor has told the learner it will continue, but the backend never advances.
+
+### Proposed Recovery
+
+For mixed spoken/tool `advance_after_success` only:
+
+1. Do not send `function_call_output` to the provider.
+2. Keep the function-call arguments as backend evidence.
+3. Schedule a post-speech conductor recovery action for the response ID.
+4. After `output_audio_buffer.stopped`, dispatch `advance_after_success` internally with the original provider call ID for tool-event traceability.
+5. If the backend advances, model the next activity through the conductor-owned app-audio path.
+6. If the backend does not advance, set the UI back to `listening_for_attempt` with the backend retry cue.
+
+This preserves the provider-error guard while keeping the app from getting stuck.
+
+## Follow-Up: Stale Mixed Recovery Needs Learner Prompting
+
+A later trace showed mixed recovery executing, but the recovered `advance_after_success` result returned `staleRequest=true`:
+
+```text
+mixed_recovery_dispatch_done
+  toolName=advance_after_success
+  resultStateRevision=16
+  staleRequest=true
+  nextExpectedAction=advance_after_success
+
+sideband
+  Mixed advance recovery returned to listening at revision 16.
+```
+
+The UI moved back toward listening, but the tutor did not say what to do next. For the learner, this is another stuck state.
+
+### Proposed Refinement
+
+- If a mixed `advance_after_success` recovery is stale but the submitted `expected` target still matches the current learner target, rebase the attempt onto the latest state revision and retry the backend-only advancement once.
+- If the attempt remains stale or cannot be safely rebased, create a learner-facing retry response such as "Let's try that again. Try mat." and transition to listening only after that tutor audio stops.
+- Normal non-advancing recovery should also speak the backend retry prompt instead of silently setting `listening_for_attempt`.
+
 ## Top Hypotheses
 
 1. **Mixed speech + tool responses are the root trigger.**

@@ -22,6 +22,7 @@ type SidebandConnection = {
   callId: string;
   canceledResponseIds: Set<string>;
   outboundToolOutputsByCallId: Map<string, OutboundToolOutputDebugRecord>;
+  outputAudioStoppedResponseIds: Set<string>;
   pendingPostSpeechActionsByResponseId: Map<string, PostSpeechAction>;
   pendingFunctionCallsByCallId: Map<string, FunctionCallEvent>;
   pendingResponseContexts: ResponseContext[];
@@ -50,6 +51,10 @@ type PostSpeechAction =
       action: "set_listening";
       cue?: string | undefined;
       stateRevision?: number | undefined;
+    }
+  | {
+      action: "recover_mixed_function_call";
+      functionCall: FunctionCallEvent;
     };
 
 type FunctionCallEvent = {
@@ -105,6 +110,7 @@ export function startRealtimeSideband(input: {
     callId: input.callId,
     canceledResponseIds: new Set<string>(),
     outboundToolOutputsByCallId: new Map<string, OutboundToolOutputDebugRecord>(),
+    outputAudioStoppedResponseIds: new Set<string>(),
     pendingPostSpeechActionsByResponseId: new Map<string, PostSpeechAction>(),
     pendingFunctionCallsByCallId: new Map<string, FunctionCallEvent>(),
     pendingResponseContexts: [],
@@ -406,13 +412,7 @@ async function handleFunctionCall(
     socketReadyState: connection.socket.readyState,
   });
 
-  const result = await dispatchRealtimeTool({
-    argumentsText: functionCall.argumentsText,
-    providerCallId: functionCall.providerCallId,
-    realtimeCallId: connection.callId,
-    sessionId: connection.sessionId,
-    toolName: functionCall.toolName,
-  });
+  const result = await dispatchFunctionCallBackend(connection, functionCall);
   const output = JSON.stringify(serializableToolResult(result));
   const outboundDebugRecord: OutboundToolOutputDebugRecord = {
     call: functionCall,
@@ -453,24 +453,45 @@ async function handleFunctionCall(
   });
 
   if (result.createFollowupResponse) {
-    const followup = followupInstructionForTool(functionCall.toolName, result);
-    if (followup) {
-      sendResponseCreate(connection, followup.text, followup.reason, {
-        afterOutputAudioStopped: followup.afterOutputAudioStopped,
-        doneCue: followup.doneCue,
-        doneTurnState: followup.doneTurnState,
-        stateRevision: result.currentState.stateRevision,
-      });
-    } else {
-      publishSidebandDebug(
-        connection.sessionId,
-        `Realtime follow-up suppressed after ${functionCall.toolName}; no spoken follow-up was needed.`,
-      );
-    }
+    sendToolFollowupResponse(connection, functionCall.toolName, result);
   } else {
     publishSidebandDebug(
       connection.sessionId,
       `Realtime follow-up suppressed after ${functionCall.toolName}.`,
+    );
+  }
+}
+
+async function dispatchFunctionCallBackend(
+  connection: SidebandConnection,
+  functionCall: FunctionCallEvent,
+): Promise<RealtimeToolDispatchResult> {
+  return dispatchRealtimeTool({
+    argumentsText: functionCall.argumentsText,
+    providerCallId: functionCall.providerCallId,
+    realtimeCallId: connection.callId,
+    sessionId: connection.sessionId,
+    toolName: functionCall.toolName,
+  });
+}
+
+function sendToolFollowupResponse(
+  connection: SidebandConnection,
+  toolName: string,
+  result: RealtimeToolDispatchResult,
+): void {
+  const followup = followupInstructionForTool(toolName, result);
+  if (followup) {
+    sendResponseCreate(connection, followup.text, followup.reason, {
+      afterOutputAudioStopped: followup.afterOutputAudioStopped,
+      doneCue: followup.doneCue,
+      doneTurnState: followup.doneTurnState,
+      stateRevision: result.currentState.stateRevision,
+    });
+  } else {
+    publishSidebandDebug(
+      connection.sessionId,
+      `Realtime follow-up suppressed after ${toolName}; no spoken follow-up was needed.`,
     );
   }
 }
@@ -483,6 +504,7 @@ async function handleOutputAudioStopped(
 
   const responseId = stringField(event, "response_id");
   if (!responseId) return;
+  connection.outputAudioStoppedResponseIds.add(responseId);
 
   const action = connection.pendingPostSpeechActionsByResponseId.get(responseId);
   if (!action) return;
@@ -576,7 +598,135 @@ async function executePostSpeechAction(
         "warning",
       );
     }
+    return;
   }
+
+  if (action.action === "recover_mixed_function_call") {
+    await recoverMixedFunctionCall(connection, responseId, action.functionCall);
+  }
+}
+
+async function recoverMixedFunctionCall(
+  connection: SidebandConnection,
+  responseId: string,
+  functionCall: FunctionCallEvent,
+): Promise<void> {
+  if (!isRecoverableMixedFunctionCall(functionCall)) {
+    publishToolCallDebug(connection, "mixed_recovery_skipped_unrecoverable", functionCall, {
+      responseId,
+    });
+    return;
+  }
+  if (connection.processedCallIds.has(functionCall.providerCallId)) {
+    publishToolCallDebug(connection, "mixed_recovery_skipped_duplicate", functionCall, {
+      responseId,
+      processedCallIds: Array.from(connection.processedCallIds).slice(-10),
+    });
+    return;
+  }
+
+  connection.processedCallIds.add(functionCall.providerCallId);
+  connection.pendingFunctionCallsByCallId.delete(functionCall.providerCallId);
+  publishToolCallDebug(connection, "mixed_recovery_dispatch_start", functionCall, {
+    noProviderToolOutput: true,
+    responseId,
+  });
+
+  const initialResult = await dispatchFunctionCallBackend(connection, functionCall);
+  publishToolCallDebug(connection, "mixed_recovery_dispatch_done", functionCall, {
+    createFollowupResponse: initialResult.createFollowupResponse,
+    nextExpectedAction: initialResult.currentState.nextExpectedAction,
+    noProviderToolOutput: true,
+    resultOk: initialResult.ok,
+    resultStateRevision: initialResult.stateRevision,
+    staleRequest: initialResult.staleRequest,
+  });
+
+  const result = await maybeRebaseStaleMixedAdvance(
+    connection,
+    functionCall,
+    initialResult,
+  );
+
+  if (result.createFollowupResponse) {
+    sendToolFollowupResponse(connection, functionCall.toolName, result);
+  } else {
+    publishSidebandDebug(
+      connection.sessionId,
+      `Mixed recovery follow-up suppressed after ${functionCall.toolName}.`,
+    );
+  }
+}
+
+async function maybeRebaseStaleMixedAdvance(
+  connection: SidebandConnection,
+  functionCall: FunctionCallEvent,
+  result: RealtimeToolDispatchResult,
+): Promise<RealtimeToolDispatchResult> {
+  if (
+    functionCall.toolName !== "advance_after_success" ||
+    !result.staleRequest ||
+    !mixedAdvanceTargetsCurrentLearner(functionCall, result)
+  ) {
+    return result;
+  }
+
+  const argumentsJson = parseJsonRecord(functionCall.argumentsText);
+  if (!argumentsJson) return result;
+
+  const rebasedArguments = {
+    ...argumentsJson,
+    stateRevision: result.currentState.stateRevision,
+    reason: appendReason(
+      stringField(argumentsJson, "reason"),
+      "rebased after stale mixed recovery",
+    ),
+  };
+  const rebasedFunctionCall: FunctionCallEvent = {
+    ...functionCall,
+    argumentsText: JSON.stringify(rebasedArguments),
+    providerCallId: nextConductorCallId("mixed_advance_rebase"),
+    sources: mergeSources(functionCall.sources, ["mixed_recovery_rebased"]),
+  };
+
+  publishToolCallDebug(connection, "mixed_recovery_rebase_start", rebasedFunctionCall, {
+    originalProviderCallId: functionCall.providerCallId,
+    rebasedStateRevision: result.currentState.stateRevision,
+  });
+
+  const rebasedResult = await dispatchFunctionCallBackend(connection, rebasedFunctionCall);
+  publishToolCallDebug(connection, "mixed_recovery_rebase_done", rebasedFunctionCall, {
+    createFollowupResponse: rebasedResult.createFollowupResponse,
+    nextExpectedAction: rebasedResult.currentState.nextExpectedAction,
+    originalProviderCallId: functionCall.providerCallId,
+    resultOk: rebasedResult.ok,
+    resultStateRevision: rebasedResult.stateRevision,
+    staleRequest: rebasedResult.staleRequest,
+  });
+
+  return rebasedResult;
+}
+
+function mixedAdvanceTargetsCurrentLearner(
+  functionCall: FunctionCallEvent,
+  result: RealtimeToolDispatchResult,
+): boolean {
+  const argumentsJson = parseJsonRecord(functionCall.argumentsText);
+  const expected = argumentsJson ? stringField(argumentsJson, "expected") : null;
+  const target = result.currentState.learnerTarget;
+  if (!expected || !target) return false;
+
+  const normalizedExpected = normalizePracticeText(expected);
+  return (
+    normalizedExpected === normalizePracticeText(target.expectedAttemptCue) ||
+    normalizedExpected === normalizePracticeText(target.display)
+  );
+}
+
+function appendReason(existing: string | null, suffix: string): string {
+  if (!existing) return suffix;
+  const combined = `${existing}; ${suffix}`;
+  return combined.length > 240 ? combined.slice(0, 240) : combined;
 }
 
 function followupInstructionForTool(
@@ -589,12 +739,19 @@ function followupInstructionForTool(
   const reason = `tool_followup:${toolName}`;
 
   if (result.staleRequest) {
+    const retryPrompt = staleRecoveryPrompt(result);
+
     return {
+      afterOutputAudioStopped: {
+        action: "set_listening",
+        cue: retryPrompt,
+        stateRevision: revision,
+      },
       reason,
       stateRevision: revision,
       text: [
-        "The previous tool result says the request was stale.",
-        `Call get_current_activity with stateRevision ${revision} before doing anything else.`,
+        `Say only this learner-facing prompt: "${retryPrompt}"`,
+        "Then wait for the learner attempt.",
         "Do not say syncing, loading, or tool names out loud.",
       ].join(" "),
     };
@@ -692,6 +849,15 @@ function advanceTransitionPrompt(result: RealtimeToolDispatchResult): string {
   return `${feedback} Now we're going to practice ${targetPhrase}.`;
 }
 
+function staleRecoveryPrompt(result: RealtimeToolDispatchResult): string {
+  const target = result.currentState.learnerTarget;
+  if (target?.learnerPrompt) {
+    return `Let's try that again. ${target.learnerPrompt}`;
+  }
+
+  return `Let's try ${learnerTargetPhrase(result.currentState)} again.`;
+}
+
 function startupSpokenPrompt(currentState: PracticeStateSnapshot): string {
   return [
     "I'm Phonex, your reading buddy. Let's track your progress.",
@@ -716,6 +882,10 @@ function learnerTargetPhrase(currentState: RealtimeToolDispatchResult["currentSt
   return `the word ${target.display}`;
 }
 
+function normalizePracticeText(value: string): string {
+  return value.trim().toLowerCase();
+}
+
 function nextConductorCallId(action: string): string {
   conductorToolCallCounter += 1;
   return `conductor_${action}_${conductorToolCallCounter}`;
@@ -729,6 +899,7 @@ function sendResponseCancelAndClear(connection: SidebandConnection): void {
     connection.responseContextsById.delete(canceledResponseId);
   }
   connection.activeResponseId = null;
+  connection.outputAudioStoppedResponseIds.clear();
   connection.pendingFunctionCallsByCallId.clear();
   connection.pendingPostSpeechActionsByResponseId.clear();
   connection.pendingResponseContexts = [];
@@ -779,10 +950,7 @@ function trackResponseState(
         connection.activeResponseId = responseId;
         connection.responseContextsById.set(responseId, context);
         if (context.afterOutputAudioStopped) {
-          connection.pendingPostSpeechActionsByResponseId.set(
-            responseId,
-            context.afterOutputAudioStopped,
-          );
+          schedulePostSpeechAction(connection, responseId, context.afterOutputAudioStopped);
           publishSidebandDebug(
             connection.sessionId,
             `Scheduled post-speech action ${context.afterOutputAudioStopped.action} for ${context.reason}.`,
@@ -869,6 +1037,36 @@ function trackResponseState(
   return { skipFunctionCallDispatch: false };
 }
 
+function schedulePostSpeechAction(
+  connection: SidebandConnection,
+  responseId: string,
+  action: PostSpeechAction,
+): void {
+  const existing = connection.pendingPostSpeechActionsByResponseId.get(responseId);
+  if (existing) {
+    publishSidebandDebug(
+      connection.sessionId,
+      `Replacing pending post-speech action ${existing.action} with ${action.action} for response ${responseId}.`,
+      "warning",
+    );
+  }
+
+  if (connection.outputAudioStoppedResponseIds.has(responseId)) {
+    publishSidebandDebug(
+      connection.sessionId,
+      `Executing post-speech action ${action.action} immediately because output already stopped for response ${responseId}.`,
+    );
+    void executePostSpeechAction(connection, responseId, action);
+    return;
+  }
+
+  connection.pendingPostSpeechActionsByResponseId.set(responseId, action);
+}
+
+function isRecoverableMixedFunctionCall(functionCall: FunctionCallEvent): boolean {
+  return functionCall.toolName === "advance_after_success";
+}
+
 function clearFunctionCallsForResponse(
   connection: SidebandConnection,
   response: Record<string, unknown>,
@@ -935,6 +1133,17 @@ function parseRealtimeEvent(message: string): Record<string, unknown> {
   }
 
   return parsed as Record<string, unknown>;
+}
+
+function parseJsonRecord(value: string): Record<string, unknown> | null {
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    return parsed && typeof parsed === "object"
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 function extractFunctionCalls(
@@ -1071,14 +1280,34 @@ function extractFunctionCalls(
     );
 
     if (functionCalls.length > 0 && responseHasSpokenOutput(responseRecord)) {
+      const recoverableFunctionCall = functionCalls.find(isRecoverableMixedFunctionCall);
       for (const functionCall of functionCalls) {
-        connection.pendingFunctionCallsByCallId.delete(functionCall.providerCallId);
+        if (functionCall.providerCallId !== recoverableFunctionCall?.providerCallId) {
+          connection.pendingFunctionCallsByCallId.delete(functionCall.providerCallId);
+        }
       }
-      publishSidebandDebug(
-        connection.sessionId,
-        `Realtime skipped ${functionCalls.length} function call(s) from mixed spoken/tool response ${responseId ?? "unknown"} to avoid invalid provider tool output.`,
-        "warning",
-      );
+
+      if (responseId && recoverableFunctionCall) {
+        schedulePostSpeechAction(connection, responseId, {
+          action: "recover_mixed_function_call",
+          functionCall: recoverableFunctionCall,
+        });
+        publishToolCallDebug(
+          connection,
+          "mixed_spoken_tool_deferred_until_audio_stopped",
+          recoverableFunctionCall,
+          {
+            responseId,
+            noProviderToolOutput: true,
+          },
+        );
+      } else {
+        publishSidebandDebug(
+          connection.sessionId,
+          `Realtime skipped ${functionCalls.length} function call(s) from mixed spoken/tool response ${responseId ?? "unknown"} to avoid invalid provider tool output.`,
+          "warning",
+        );
+      }
       return noFunctionCalls();
     }
 
