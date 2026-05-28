@@ -10,9 +10,19 @@ Root workspace for the adult-tested local prototype of the AI-assisted early rea
 - Important dependencies: Complements this root spec and the milestone plans in `plan/init/`.
 
 ### `README.md`
-- Purpose: Human quick start for local setup.
-- Key exports or entry points: Dependency install, local Postgres setup, migration, and dev commands.
-- Important dependencies: `.env.example`, `pnpm`, local Postgres.
+- Purpose: Human-facing project overview, demo link, prototype status, and local setup guide.
+- Key exports or entry points: Logo, demo video, milestone progress summary, dependency install, local Postgres setup, migration, dev commands, reset command, and docs index.
+- Important dependencies: `.env.example`, `pnpm`, local Postgres, root logo assets.
+
+### `fonex_logo.png`
+- Purpose: Root logo asset for project presentation.
+- Key exports or entry points: Opaque logo image.
+- Important dependencies: None.
+
+### `fonex_logo_transparent.png`
+- Purpose: Transparent root logo asset used by `README.md`.
+- Key exports or entry points: 1000x1000 RGBA PNG.
+- Important dependencies: None.
 
 ### `package.json`
 - Purpose: Root `pnpm` workspace manifest and command entrypoint.
