@@ -48,6 +48,7 @@ export const PracticeNextExpectedActionSchema = z.enum([
   "request_hint",
   "advance_after_success",
   "wait_for_student",
+  "wait_for_user",
   "end_session",
 ]);
 

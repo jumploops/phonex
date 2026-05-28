@@ -10,6 +10,7 @@ Related docs:
 
 - [`debug/milestone-realtime-guided-progression-live-gaps.md`](../../../debug/milestone-realtime-guided-progression-live-gaps.md)
 - [`debug/realtime-startup-listening-state.md`](../../../debug/realtime-startup-listening-state.md)
+- [`debug/realtime-mixed-response-tool-output-failure.md`](../../../debug/realtime-mixed-response-tool-output-failure.md)
 - [`design/realtime-guided-progression.md`](../../../design/realtime-guided-progression.md)
 - [`plan/init/milestone-realtime-guided-progression/implementation-spec.md`](../milestone-realtime-guided-progression/implementation-spec.md)
 - [`reference/openai-realtime-prompting.md`](../../../reference/openai-realtime-prompting.md)
@@ -47,6 +48,7 @@ End state:
 5. [Phase 4: Attempt Evidence And Repeat Policy](./phase-4-attempt-evidence-and-repeat-policy.md)
 6. [Phase 5: Conductor Diagnostics And Validation](./phase-5-conductor-diagnostics-and-validation.md)
 7. [Phase 6: Startup Readiness And Guided Listening](./phase-6-startup-readiness-and-guided-listening.md)
+8. [Phase 7: Continuous Agent And Conductor Actions](./phase-7-continuous-agent-and-conductor-actions.md)
 
 ## Proposed Architecture
 
@@ -141,6 +143,7 @@ Milestone 6 should replace this with proper attempt persistence, scoring policy,
 - [ ] Browser: app-audio lifecycle reporting and diagnostics payload.
 - [ ] Server sideband: response lifecycle trace and post-model response creation.
 - [ ] Guided turn state: voice startup readiness, post-invite listening transition, and legacy `waiting_for_tap` boundaries.
+- [ ] Continuous Realtime wait behavior: no-op wait tool, silence/background audio handling, and conductor-owned app-audio actions.
 - [ ] Specs: server services, shared API, prompt package, web source, and this plan folder.
 
 ## Risks And Mitigations

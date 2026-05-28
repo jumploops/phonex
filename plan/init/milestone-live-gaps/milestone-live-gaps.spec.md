@@ -44,6 +44,11 @@ Implementation plan for fixing live guided-progression gaps before Milestone 6 s
 - Key exports or entry points: guided-flow turn-state contract, readiness gate requirements, startup copy contract, post-invite sideband patch proposal, diagnostics, acceptance criteria, and open edge cases.
 - Important dependencies: `debug/realtime-startup-listening-state.md`, browser Realtime client/state handling, server sideband response lifecycle, app-audio lifecycle events, prompt startup copy, learner target fields.
 
+### `phase-7-continuous-agent-and-conductor-actions.md`
+- Purpose: Follow-up phase for keeping Realtime continuously active while moving app-audio actions to deterministic sideband conductor transitions and adding a no-op wait tool for silence/background audio.
+- Key exports or entry points: speech/app-action split, `wait_for_user` contract, conductor response context proposal, startup and advancement target flows, diagnostics, acceptance criteria, and open architecture questions.
+- Important dependencies: `debug/realtime-mixed-response-tool-output-failure.md`, `debug/realtime-advance-overlap-tool-errors.md`, `reference/openai-realtime-prompting.md`, server sideband response lifecycle, Realtime tool schemas, app-audio lifecycle events.
+
 ### `progress-checklist.md`
 - Purpose: Local execution tracker for this milestone.
 - Key exports or entry points: phase and milestone acceptance checklist.

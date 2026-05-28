@@ -6,7 +6,7 @@ Source files for shared API contracts.
 
 ### `api.ts`
 - Purpose: Zod schemas and TypeScript types for local API payloads.
-- Key exports or entry points: health, profile, session, practice state snapshot, learner target, conductor phase, audio readiness, app-audio lifecycle event, Realtime tool result envelope, activity, audio prewarm, Realtime call, practice turn-state, UI patch, session event, tool event, and error schemas/types.
+- Key exports or entry points: health, profile, session, practice state snapshot, learner target, conductor phase, next expected action including `wait_for_user`, audio readiness, app-audio lifecycle event, Realtime tool result envelope, activity, audio prewarm, Realtime call, practice turn-state, UI patch, session event, tool event, and error schemas/types.
 - Important dependencies: Zod, `phonics.ts`.
 
 ### `phonics.ts`
@@ -27,7 +27,7 @@ No child folders.
 
 - External dependencies: Zod.
 - Internal dependencies: None.
-- Important contracts: Dates are represented as ISO strings in API responses; session payloads include `stateRevision`; shared activity payloads contain serialized word plans, navigation debug state, and available cached audio refs; practice state snapshots identify the authoritative current activity, learner-facing target, conductor phase, and audio readiness for Realtime; app-audio lifecycle events are session/activity scoped and report browser-owned playback state; UI patch payloads are explicit, session-scoped, and may carry state revision metadata.
+- Important contracts: Dates are represented as ISO strings in API responses; session payloads include `stateRevision`; shared activity payloads contain serialized word plans, navigation debug state, and available cached audio refs; practice state snapshots identify the authoritative current activity, learner-facing target, conductor phase, audio readiness, and next expected action for Realtime; `wait_for_user` represents a no-op continuous-agent wait state for silence/background/non-addressed audio; app-audio lifecycle events are session/activity scoped and report browser-owned playback state; UI patch payloads are explicit, session-scoped, and may carry state revision metadata.
 
 ## TODOs / Technical Debt
 

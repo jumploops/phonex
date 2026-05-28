@@ -57,6 +57,16 @@ Last updated: 2026-05-27
 - [x] Add diagnostics for readiness and guided-listening transitions.
 - [ ] Validate manual override compatibility.
 
+## Phase 7: Continuous Agent And Conductor Actions
+
+- [x] Add `wait_for_user` no-op tool and prompt rules for silence/background audio.
+- [x] Stop using mixed speech + `model_current_activity` responses in the primary guided path.
+- [x] Add sideband response context for post-speech conductor actions.
+- [x] Dispatch app-audio modeling from the conductor after tutor audio stops.
+- [x] Preserve continuous Realtime connection across app audio and waiting states.
+- [x] Add diagnostics for scheduled/canceled/executed conductor actions.
+- [ ] Validate startup, post-model invite, repeat advancement, and manual override compatibility.
+
 ## Milestone Acceptance
 
 - [ ] New voice session starts without learner speech.
@@ -66,3 +76,4 @@ Last updated: 2026-05-27
 - [ ] Tutor does not advance from one vague or incorrect attempt.
 - [ ] Diagnostics explain the conductor path.
 - [ ] Guided flow reaches `Listening` after the tutor invite without requiring a tap.
+- [ ] Realtime remains continuously active and uses a no-op wait tool instead of filler speech for silence/background audio.

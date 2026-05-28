@@ -72,6 +72,11 @@ const WaitForStudentArgsSchema = z.object({
   reason: z.string().trim().min(1).max(200).optional(),
 });
 
+const WaitForUserArgsSchema = z.object({
+  ...ToolStateArgsShape,
+  reason: z.string().trim().min(1).max(200).optional(),
+});
+
 const AdvanceAfterSuccessArgsSchema = z.object({
   ...ToolStateArgsShape,
   expected: z.string().trim().min(1).max(120),
@@ -89,6 +94,7 @@ const EndSessionArgsSchema = z.object({
 
 type DispatchInput = {
   argumentsText: string;
+  publishUiPatches?: boolean | undefined;
   providerCallId: string;
   realtimeCallId: string | null;
   sessionId: string;
@@ -129,8 +135,10 @@ export async function dispatchRealtimeTool(
       resultJson: result,
     });
 
-    for (const patch of result.uiPatches) {
-      publishPatch(patch);
+    if (input.publishUiPatches ?? true) {
+      for (const patch of result.uiPatches) {
+        publishPatch(patch);
+      }
     }
     publishToolDebugEvent(
       input.sessionId,
@@ -181,7 +189,7 @@ async function executeTool(
     return envelope({
       currentState: context.currentState,
       coachDirective:
-        "Use this current activity as authoritative. Say the spokenPrompt exactly once if this is session start, then call model_current_activity.",
+        "Use this current activity as authoritative. If a spokenPrompt is present, say it exactly only when the sideband follow-up asks you to speak. Primary modeling is conductor-owned.",
       debug: {
         reason: args.reason ?? null,
         requestedStateRevision: args.stateRevision ?? null,
@@ -210,6 +218,13 @@ async function executeTool(
       sessionId: input.sessionId,
       stateRevision: context.currentState.stateRevision,
     });
+    const showPatch = showActivityPatch({
+      activity: context.activity,
+      debug: context.debug,
+      cue: `Let's practice ${context.activity.wordPlan.displayWord}.`,
+      sessionId: input.sessionId,
+      stateRevision: context.currentState.stateRevision,
+    });
 
     return envelope({
       currentState: context.currentState,
@@ -226,7 +241,7 @@ async function executeTool(
       },
       spokenPrompt: null,
       staleRequest: false,
-      uiPatches: [patch],
+      uiPatches: [showPatch, patch],
     });
   }
 
@@ -279,7 +294,7 @@ async function executeTool(
     const args = RecordAttemptNoteArgsSchema.parse(argumentsJson);
     const currentState = await getPracticeStateSnapshot({
       sessionId: input.sessionId,
-      nextExpectedAction: "wait_for_student",
+      nextExpectedAction: "wait_for_user",
     });
 
     return envelope({
@@ -298,7 +313,7 @@ async function executeTool(
 
   if (input.toolName === "request_hint") {
     const args = RequestHintArgsSchema.parse(argumentsJson);
-    const context = await currentActivityContext(input.sessionId, "play_current_step", "feedback");
+    const context = await currentActivityContext(input.sessionId, "advance_after_success", "feedback");
     if (isStaleRevision(args, context.currentState.stateRevision)) {
       return staleToolResult(context.currentState, args);
     }
@@ -319,7 +334,7 @@ async function executeTool(
     return envelope({
       currentState: context.currentState,
       coachDirective:
-        "Give one brief hint for the current item, then either play_current_step or wait_for_student.",
+        "Give one brief hint for the current item, then wait for the learner or tester to respond.",
       debug: {
         reason: args.reason ?? null,
         resolvedActivityId: context.activity.id,
@@ -347,6 +362,28 @@ async function executeTool(
     return envelope({
       currentState,
       coachDirective: "Do not speak now. Wait for the learner or tester to respond.",
+      createFollowupResponse: false,
+      debug: {
+        reason: args.reason ?? null,
+        requestedStateRevision: args.stateRevision ?? null,
+      },
+      spokenPrompt: null,
+      staleRequest: isStaleRevision(args, currentState.stateRevision),
+      uiPatches: [],
+    });
+  }
+
+  if (input.toolName === "wait_for_user") {
+    const args = WaitForUserArgsSchema.parse(argumentsJson);
+    const currentState = await getPracticeStateSnapshot({
+      sessionId: input.sessionId,
+      nextExpectedAction: "wait_for_user",
+    });
+
+    return envelope({
+      currentState,
+      coachDirective:
+        "No learner-facing response is needed. Stay quiet and keep listening for addressed learner speech or conductor handoff.",
       createFollowupResponse: false,
       debug: {
         reason: args.reason ?? null,
@@ -432,18 +469,11 @@ async function executeTool(
       sessionId: input.sessionId,
       nextExpectedAction: "model_current_activity",
     });
-    const patch = showActivityPatch({
-      activity: response.activity,
-      debug: response.debug,
-      cue: `Let's practice ${response.activity.wordPlan.displayWord}.`,
-      sessionId: input.sessionId,
-      stateRevision: currentState.stateRevision,
-    });
 
     return envelope({
       currentState,
       coachDirective:
-        "This was prototype model-judged progression after repeat evidence. Briefly acknowledge the try, then model the new current activity.",
+        "This was prototype model-judged progression after repeat evidence. Briefly acknowledge the try; sideband conductor will model the new current activity after tutor speech.",
       debug: {
         advancement: "prototype_model_judged",
         completedRepeats: attemptResult.completedRepeats,
@@ -460,7 +490,7 @@ async function executeTool(
       },
       spokenPrompt: attemptResult.spokenPrompt,
       staleRequest: false,
-      uiPatches: [patch],
+      uiPatches: [],
     });
   }
 

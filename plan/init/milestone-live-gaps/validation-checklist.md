@@ -105,16 +105,34 @@ Expected:
 - `waiting_for_tap` does not appear while voice is active in the guided happy path
 - no attempt is submitted until learner speech is detected
 
+## Script 8: Continuous Agent And Wait Behavior
+
+1. Start a fresh practice session and Realtime voice.
+2. Let the tutor intro complete.
+3. Stay silent while app audio plays and after it completes.
+4. Create a little background noise or side speech that is not addressed to Phonex.
+5. Then say the target sound after the tutor invite.
+
+Expected:
+
+- tutor speech is not interrupted by app audio
+- app audio is triggered by conductor action, not a mixed speech/tool response
+- no `invalid_tool_call_id` appears during startup modeling
+- silence/background audio causes a no-op wait action, not filler speech
+- Realtime remains connected throughout the sequence
+- diagnostics show scheduled and executed conductor actions
+- tutor invites the learner after app audio completion
+
 ## Engineering Checks
 
 - [ ] Shared schemas validate learner target and attempt evidence.
 - [ ] Server rejects stale or insufficient advancement evidence.
 - [ ] Audio lifecycle route/tool checks session and activity ownership.
 - [ ] Browser handles app-audio completion failure without hanging the tutor.
-- [ ] Prompt and tool names align exactly.
+- [x] Prompt and tool names align exactly.
 - [ ] Diagnostic payload is copyable and includes conductor trace.
 - [ ] Realtime startup readiness gate is visible in diagnostics.
-- [ ] Sideband or browser records why the post-invite turn became `listening_for_attempt`.
+- [x] Sideband or browser records why the post-invite turn became `listening_for_attempt`.
 
 ## Product Checks
 

@@ -102,6 +102,7 @@ type VoiceStartReadiness = {
 };
 
 const DIAGNOSTIC_EVENT_LIMIT = 40;
+const CONDUCTOR_DIAGNOSTIC_EVENT_LIMIT = 100;
 
 function playPlaceholderTone(stepIndex: number): void {
   const audioWindow = window as Window &
@@ -571,15 +572,19 @@ export function App() {
       const context = practiceContextForDiagnostics();
       setVoiceError(`Voice is not ready: ${voiceStartReadiness.reason}.`);
       setConductorLog((events) =>
-        prependDiagnosticEvent(events, {
-          activityId: context.activityId,
-          at: new Date().toISOString(),
-          message: `Voice start blocked: ${voiceStartReadiness.reason}.`,
-          severity: "warning",
-          stateRevision: session.stateRevision,
-          turnState: turnStateRef.current,
-          word: context.word,
-        }),
+        prependDiagnosticEvent(
+          events,
+          {
+            activityId: context.activityId,
+            at: new Date().toISOString(),
+            message: `Voice start blocked: ${voiceStartReadiness.reason}.`,
+            severity: "warning",
+            stateRevision: session.stateRevision,
+            turnState: turnStateRef.current,
+            word: context.word,
+          },
+          CONDUCTOR_DIAGNOSTIC_EVENT_LIMIT,
+        ),
       );
       return;
     }
@@ -877,7 +882,7 @@ export function App() {
           status: event.status,
           toolName: event.toolName,
         })),
-        conductor: conductorLog.slice(0, 20),
+        conductor: conductorLog.slice(0, CONDUCTOR_DIAGNOSTIC_EVENT_LIMIT),
         turnStates: turnStateLog.slice(0, 20),
         uiPatches: uiPatchLog.slice(0, 20),
       },
@@ -982,15 +987,19 @@ export function App() {
   function recordConductorDiagnostic(patch: Extract<UiPatch, { kind: "debug_event" }>): void {
     const context = practiceContextForDiagnostics();
     setConductorLog((events) =>
-      prependDiagnosticEvent(events, {
-        activityId: context.activityId,
-        at: new Date().toISOString(),
-        message: patch.message,
-        severity: patch.severity,
-        stateRevision: patch.stateRevision ?? null,
-        turnState: turnStateRef.current,
-        word: context.word,
-      }),
+      prependDiagnosticEvent(
+        events,
+        {
+          activityId: context.activityId,
+          at: new Date().toISOString(),
+          message: patch.message,
+          severity: patch.severity,
+          stateRevision: patch.stateRevision ?? null,
+          turnState: turnStateRef.current,
+          word: context.word,
+        },
+        CONDUCTOR_DIAGNOSTIC_EVENT_LIMIT,
+      ),
     );
   }
 
@@ -1022,18 +1031,22 @@ export function App() {
 
     void reportAppAudioEvent(currentSession.id, event).catch((reportError: unknown) => {
       setConductorLog((events) =>
-        prependDiagnosticEvent(events, {
-          activityId: input.activityId,
-          at: new Date().toISOString(),
-          message:
-            reportError instanceof Error
-              ? `App audio event report failed: ${reportError.message}`
-              : "App audio event report failed.",
-          severity: "warning",
-          stateRevision: input.stateRevision ?? null,
-          turnState: turnStateRef.current,
-          word: activityRef.current?.wordPlan.displayWord ?? null,
-        }),
+        prependDiagnosticEvent(
+          events,
+          {
+            activityId: input.activityId,
+            at: new Date().toISOString(),
+            message:
+              reportError instanceof Error
+                ? `App audio event report failed: ${reportError.message}`
+                : "App audio event report failed.",
+            severity: "warning",
+            stateRevision: input.stateRevision ?? null,
+            turnState: turnStateRef.current,
+            word: activityRef.current?.wordPlan.displayWord ?? null,
+          },
+          CONDUCTOR_DIAGNOSTIC_EVENT_LIMIT,
+        ),
       );
     });
   }
@@ -1158,9 +1171,6 @@ export function App() {
   async function playAudioSequence(
     patch: Extract<UiPatch, { kind: "play_blend_sequence" }>,
   ): Promise<void> {
-    const current = activityRef.current;
-    if (!current || current.id !== patch.activityId) return;
-
     const sequenceId = `${patch.activityId}:${patch.stateRevision ?? "none"}:${patch.steps
       .map((step) => step.stepId)
       .join("-")}`;
@@ -1175,7 +1185,7 @@ export function App() {
     const token = beginLocalPlayback("ui_patch:play_blend_sequence", patch.cue);
     let sequencePlayed = true;
 
-    for (const step of patch.steps) {
+    for (const [stepOrder, step] of patch.steps.entries()) {
       if (playbackTokenRef.current !== token) {
         reportAppAudioLifecycle({
           activityId: patch.activityId,
@@ -1189,7 +1199,9 @@ export function App() {
         return;
       }
 
-      const stepIndex = stepIndexForPatch(current, patch.activityId, step.stepId, step.label) ?? 0;
+      const stepIndex =
+        stepIndexForPatch(activityRef.current, patch.activityId, step.stepId, step.label) ??
+        stepOrder;
       setCurrentStepIndex(stepIndex);
       setActiveGraphemeIds(step.graphemeIds);
       setPracticeCue(`Listen: ${step.label}`);
@@ -1460,8 +1472,12 @@ function practiceDiagnosticContextFromActivity(
   };
 }
 
-function prependDiagnosticEvent<T>(events: T[], event: T): T[] {
-  return [event, ...events].slice(0, DIAGNOSTIC_EVENT_LIMIT);
+function prependDiagnosticEvent<T>(
+  events: T[],
+  event: T,
+  limit = DIAGNOSTIC_EVENT_LIMIT,
+): T[] {
+  return [event, ...events].slice(0, limit);
 }
 
 function patchLabelForDiagnostics(patch: UiPatch): string | null {
@@ -1978,15 +1994,17 @@ function DiagnosticPanel(props: {
       <DiagnosticEventList
         emptyLabel="No conductor events yet."
         title="Conductor"
-        events={props.conductorLog.slice(0, 8).map((event) => ({
-          id: `${event.at}-${event.message}`,
-          meta: `${event.word ?? "no word"} · ${event.turnState}${
-            event.stateRevision === null ? "" : ` · rev ${event.stateRevision}`
-          }`,
-          primary: event.message,
-          secondary: event.severity,
-          time: event.at,
-        }))}
+        events={props.conductorLog
+          .slice(0, CONDUCTOR_DIAGNOSTIC_EVENT_LIMIT)
+          .map((event) => ({
+            id: `${event.at}-${event.message}`,
+            meta: `${event.word ?? "no word"} · ${event.turnState}${
+              event.stateRevision === null ? "" : ` · rev ${event.stateRevision}`
+            }`,
+            primary: event.message,
+            secondary: event.severity,
+            time: event.at,
+          }))}
       />
 
       <DiagnosticEventList

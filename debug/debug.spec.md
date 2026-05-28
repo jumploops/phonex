@@ -39,6 +39,16 @@ Bug investigation notes for reproductions, evidence, hypotheses, and proposed fi
 - Key exports or entry points: Repro steps, prompt-log publishing path, browser diagnostic retention behavior, dev server/proxy findings, top hypotheses, proposed fixes, and manual checks.
 - Important dependencies: `apps/server/src/services/sideband.ts`, `apps/server/src/services/sessionEvents.ts`, `apps/web/src/App.tsx`, `apps/web/vite.config.ts`, root `package.json`.
 
+### `realtime-advance-overlap-tool-errors.md`
+- Purpose: Documents the investigation for lingering Realtime tool errors and next-turn audio/UI progression overlapping the tutor's previous-turn summary.
+- Key exports or entry points: Repro steps, tool-call dispatch review, advancement timing review, next modeling timing review, top hypotheses, proposed fixes, and open sequencing questions.
+- Important dependencies: `apps/server/src/services/sideband.ts`, `apps/server/src/services/realtimeTools.ts`, `apps/server/src/services/conductorState.ts`, `apps/server/src/services/practiceState.ts`, `apps/web/src/App.tsx`, `packages/prompts/src/index.ts`.
+
+### `realtime-mixed-response-tool-output-failure.md`
+- Purpose: Documents the investigation for persistent `invalid_tool_call_id` errors when Realtime emits tool calls that the server sideband answers with `function_call_output`.
+- Key exports or entry points: Latest frontend event traces, already-tried dispatch boundaries, mixed-response and sideband-writer hypotheses, conductor-owned action proposal, diagnostics to add, and open Realtime sideband contract questions.
+- Important dependencies: `apps/server/src/services/sideband.ts`, `apps/server/src/services/realtimeTools.ts`, `packages/prompts/src/index.ts`, `apps/web/src/realtimeClient.ts`, `apps/web/src/App.tsx`.
+
 ### `short-a-tts-reads-cue.md`
 - Purpose: Documents the investigation for short-a phoneme TTS clips reading the pronunciation cue text aloud instead of producing only the target sound.
 - Key exports or entry points: Observed bad clip, expected short-a behavior, findings, hypothesis, proposed phonics-renderer fix, and validation steps.
