@@ -2,15 +2,14 @@ import { createHash } from "node:crypto";
 
 import { buildRealtimeSessionConfig } from "@phonex/prompts";
 import { RealtimeCallResponseSchema, type RealtimeCallResponse } from "@phonex/shared/api";
-import { WordPlanSchema } from "@phonex/shared/phonics";
 
 import { env } from "../env.js";
-import { getOrCreateCurrentActivity } from "./activities.js";
 import {
   DEV_PROFILE_ID,
   getPracticeSession,
   updatePracticeSessionRealtimeCallId,
 } from "./practice.js";
+import { getPracticeStateSnapshot } from "./practiceState.js";
 import { startRealtimeSideband } from "./sideband.js";
 
 export class RealtimeInputError extends Error {
@@ -48,11 +47,21 @@ export async function createRealtimeCall(input: {
     throw new RealtimeProviderError("OPENAI_API_KEY is required to start Realtime voice.");
   }
 
-  const activityBundle = await getOrCreateCurrentActivity(session.id);
-  const wordPlan = WordPlanSchema.parse(activityBundle.activity.wordPlanJson);
+  const currentState = await getPracticeStateSnapshot({
+    sessionId: session.id,
+    nextExpectedAction: "get_current_activity",
+  });
+  if (!currentState.currentActivity) {
+    throw new RealtimeInputError("Realtime current activity is not ready.");
+  }
+  if (!currentState.audioReadiness.assetsReady) {
+    throw new RealtimeInputError(
+      `Realtime audio is not ready for the current activity (${currentState.audioReadiness.readyCount}/${currentState.audioReadiness.requiredCount} clips ready).`,
+    );
+  }
   const sessionConfig = buildRealtimeSessionConfig({
     profileLabel: DEV_PROFILE_ID,
-    currentActivityLabel: wordPlan.displayWord,
+    currentState,
     model: env.OPENAI_REALTIME_MODEL,
     voice: env.OPENAI_REALTIME_VOICE,
   });
@@ -84,7 +93,7 @@ export async function createRealtimeCall(input: {
     });
     startRealtimeSideband({
       callId,
-      currentActivityLabel: wordPlan.displayWord,
+      currentState,
       sessionId: session.id,
     });
   }

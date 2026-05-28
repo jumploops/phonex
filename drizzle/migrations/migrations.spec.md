@@ -24,6 +24,11 @@ Ordered SQL migrations applied to local Postgres.
 - Key exports or entry points: `tool_events`, session/time index, and tool-name index.
 - Important dependencies: `practice_sessions`.
 
+### `0005_realtime_guided_progression.sql`
+- Purpose: Adds the session-scoped practice state revision used by guided Realtime progression.
+- Key exports or entry points: `practice_sessions.state_revision`.
+- Important dependencies: `practice_sessions`.
+
 ## Subfolders
 
 No child folders.
@@ -32,7 +37,7 @@ No child folders.
 
 - External dependencies: local Postgres.
 - Internal dependencies: migration runner in `apps/server/src/db/migrate.ts`.
-- Important contracts: filenames are stored in `schema_migrations.version` after application.
+- Important contracts: filenames are stored in `schema_migrations.version` after application; `state_revision` increments when authoritative practice state changes so Realtime tools can detect stale requests.
 
 ## TODOs / Technical Debt
 

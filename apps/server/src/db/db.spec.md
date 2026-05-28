@@ -27,7 +27,7 @@ No child folders.
 
 - External dependencies: local Postgres.
 - Internal dependencies: root `drizzle/migrations` folder.
-- Important contracts: migrations are applied once and tracked in `schema_migrations`; activity rows snapshot `word_plan_json`; audio files live on disk and `audio_assets` stores metadata plus file paths; Realtime tool calls are persisted as debug-visible `tool_events`.
+- Important contracts: migrations are applied once and tracked in `schema_migrations`; `practice_sessions.state_revision` is the v0 stale-state guard for guided Realtime progression; activity rows snapshot `word_plan_json`; audio files live on disk and `audio_assets` stores metadata plus file paths; Realtime tool calls are persisted as debug-visible `tool_events`.
 
 ## TODOs / Technical Debt
 

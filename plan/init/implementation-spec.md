@@ -171,6 +171,8 @@ Use JSONB for full `word_plan_json`, tool arguments/results, and session summari
 4. [`milestone-04-realtime-webrtc-tutor`](./milestone-04-realtime-webrtc-tutor/implementation-spec.md): add browser WebRTC setup and a minimal Realtime tutor without backend tools.
 5. [`milestone-05-sideband-tools-ui-patches`](./milestone-05-sideband-tools-ui-patches/implementation-spec.md): add sideband server control, server-owned tools, and deterministic UI patches.
 5.5. [`milestone-05-5-practice-polish`](./milestone-05-5-practice-polish/implementation-spec.md): polish phonics audio quality, tap-first controls, previous/next navigation, stepped blending, and Realtime turn-state coherence before scoring.
+5.6. [`milestone-realtime-guided-progression`](./milestone-realtime-guided-progression/implementation-spec.md): keep one Realtime session alive while backend current-state tools own progression, stale guards, overrides, and prototype advancement.
+5.7. [`milestone-live-gaps`](./milestone-live-gaps/implementation-spec.md): fix live guided-progression gaps around startup, learner-facing targets, app-audio completion, audio readiness, repeat policy, structured attempt evidence, and conductor diagnostics.
 6. [`milestone-06-reading-attempt-scoring`](./milestone-06-reading-attempt-scoring/implementation-spec.md): add attempt scoring, hint policy, skill updates, feedback, and advancement.
 7. [`milestone-07-word-explorer`](./milestone-07-word-explorer/implementation-spec.md): add custom word requests, structured generation, validation, redirects, and final demo hardening.
 
@@ -180,6 +182,7 @@ Some details should stay intentionally provisional until earlier milestones prod
 
 - TTS phoneme quality should be reviewed after Milestone 3 before relying on isolated stop consonant clips.
 - Practice-control and Realtime turn-state polish should happen before Milestone 6 so scoring does not depend on confusing or overlapping interaction states.
+- Live guided progression should be stabilized before Milestone 6 so scoring does not mask startup, audio handoff, or premature-advance issues.
 - Realtime model names, event names, and sideband payload shapes should be verified at Milestones 4 and 5.
 - Scoring strictness should be tuned after Milestone 6 with adult test transcripts.
 - Custom word validation rules should be narrowed after Milestone 7 exposes common request patterns.

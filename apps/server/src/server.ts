@@ -3,6 +3,7 @@ import {
   CreateDevProfileRequestSchema,
   CreateSessionRequestSchema,
   PrewarmAudioAssetsRequestSchema,
+  SessionAppAudioEventRequestSchema,
 } from "@phonex/shared/api";
 import Fastify, { type FastifyReply } from "fastify";
 import { ZodError } from "zod";
@@ -20,9 +21,11 @@ import {
   advanceToNextActivity,
   getActivityById,
   getOrCreateCurrentActivity,
+  navigateToPreviousActivity,
   serializeActivity,
   serializeActivityResponse,
 } from "./services/activities.js";
+import { recordAppAudioLifecycle } from "./services/conductorState.js";
 import {
   checkDatabase,
   createPracticeSession,
@@ -39,8 +42,12 @@ import {
   RealtimeProviderError,
 } from "./services/realtime.js";
 import { sessionEventHub } from "./services/sessionEvents.js";
-import { updateRealtimeActivityContext } from "./services/sideband.js";
+import {
+  sendRealtimeAppAudioCompleteHandoff,
+  sendRealtimeOverrideHandoff,
+} from "./services/sideband.js";
 import { listRecentToolEvents, serializeToolEvent } from "./services/toolEvents.js";
+import { getPracticeStateSnapshot } from "./services/practiceState.js";
 
 function sendError(reply: FastifyReply, statusCode: number, error: string, detail?: string) {
   return reply.code(statusCode).send({
@@ -220,6 +227,68 @@ export function createServer() {
     });
   });
 
+  app.post("/api/sessions/:sessionId/app-audio-event", async (request, reply) => {
+    const params = request.params as { sessionId?: string };
+    const sessionId = params.sessionId;
+
+    if (!sessionId) {
+      return sendError(reply, 400, "missing_session_id");
+    }
+
+    const parsed = SessionAppAudioEventRequestSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return sendError(reply, 400, "invalid_request", zodDetail(parsed.error));
+    }
+
+    const session = await getPracticeSession(sessionId);
+    if (!session) {
+      return sendError(reply, 404, "session_not_found");
+    }
+    if (session.profileId !== DEV_PROFILE_ID) {
+      return sendError(reply, 403, "app_audio_events_not_available");
+    }
+
+    recordAppAudioLifecycle({
+      activityId: parsed.data.activityId,
+      error: parsed.data.error,
+      event: parsed.data.event,
+      sequenceId: parsed.data.sequenceId,
+      sessionId: session.id,
+    });
+
+    const debugPatch = {
+      kind: "debug_event",
+      sessionId: session.id,
+      message: `App audio ${parsed.data.event}: ${parsed.data.source}${parsed.data.label ? ` (${parsed.data.label})` : ""}.`,
+      severity: parsed.data.event === "failed" ? "warning" : "info",
+    } as const;
+    sessionEventHub.publishPatch(
+      typeof parsed.data.stateRevision === "number"
+        ? {
+            ...debugPatch,
+            stateRevision: parsed.data.stateRevision,
+          }
+        : debugPatch,
+    );
+
+    if (parsed.data.event === "completed" && parsed.data.source.startsWith("ui_patch:")) {
+      await sendRealtimeAppAudioCompleteHandoff({
+        activityId: parsed.data.activityId,
+        sequenceId: parsed.data.sequenceId,
+        sessionId: session.id,
+      });
+    }
+
+    return reply.send({
+      ok: true,
+      currentState: await getPracticeStateSnapshot({
+        sessionId: session.id,
+        nextExpectedAction:
+          parsed.data.event === "completed" ? "advance_after_success" : "wait_for_student",
+      }),
+    });
+  });
+
   app.post("/api/sessions/:sessionId/activity/next", async (request, reply) => {
     const params = request.params as { sessionId?: string };
     const sessionId = params.sessionId;
@@ -234,13 +303,48 @@ export function createServer() {
       sessionEventHub.publishPatch({
         kind: "show_activity",
         sessionId,
+        stateRevision: response.session.stateRevision,
         activity: response.activity,
         debug: response.debug,
         cue: `Let's practice ${response.activity.wordPlan.displayWord}.`,
       });
-      updateRealtimeActivityContext({
+      await sendRealtimeOverrideHandoff({
         sessionId,
-        activityLabel: response.activity.wordPlan.displayWord,
+        direction: "next",
+      });
+      return reply.send(response);
+    } catch (error) {
+      return sendError(
+        reply,
+        404,
+        "session_not_found",
+        error instanceof Error ? error.message : "Session not found.",
+      );
+    }
+  });
+
+  app.post("/api/sessions/:sessionId/activity/previous", async (request, reply) => {
+    const params = request.params as { sessionId?: string };
+    const sessionId = params.sessionId;
+
+    if (!sessionId) {
+      return sendError(reply, 400, "missing_session_id");
+    }
+
+    try {
+      const bundle = await navigateToPreviousActivity(sessionId);
+      const response = await serializeActivityResponse(bundle);
+      sessionEventHub.publishPatch({
+        kind: "show_activity",
+        sessionId,
+        stateRevision: response.session.stateRevision,
+        activity: response.activity,
+        debug: response.debug,
+        cue: `Let's practice ${response.activity.wordPlan.displayWord}.`,
+      });
+      await sendRealtimeOverrideHandoff({
+        sessionId,
+        direction: "previous",
       });
       return reply.send(response);
     } catch (error) {

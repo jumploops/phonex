@@ -4,6 +4,7 @@ import {
   ActivityDebugSchema,
   ActivityPhaseSchema,
   ActivitySchema,
+  ActivityStatusSchema,
   AudioAssetKindSchema,
   AudioAssetRefSchema,
 } from "./phonics.js";
@@ -30,12 +31,106 @@ export const PracticeSessionSchema = z.object({
   status: z.string(),
   mode: z.string(),
   realtimeCallId: z.string().nullable(),
+  stateRevision: z.number().int().nonnegative(),
   startedAt: z.string(),
   endedAt: z.string().nullable(),
   summaryJson: z.unknown().nullable(),
 });
 
 export type PracticeSession = z.infer<typeof PracticeSessionSchema>;
+
+export const PracticeNextExpectedActionSchema = z.enum([
+  "get_current_activity",
+  "model_current_activity",
+  "play_current_step",
+  "invite_attempt",
+  "record_attempt_note",
+  "request_hint",
+  "advance_after_success",
+  "wait_for_student",
+  "end_session",
+]);
+
+export type PracticeNextExpectedAction = z.infer<
+  typeof PracticeNextExpectedActionSchema
+>;
+
+export const PracticeConductorPhaseSchema = z.enum([
+  "idle",
+  "syncing",
+  "modeling",
+  "app_audio_playing",
+  "awaiting_attempt",
+  "evaluating",
+  "feedback",
+  "advancing",
+]);
+
+export type PracticeConductorPhase = z.infer<typeof PracticeConductorPhaseSchema>;
+
+export const PracticeLearnerTargetSchema = z.object({
+  kind: z.enum(["phoneme", "blend", "word"]),
+  display: z.string().min(1),
+  expectedAttemptCue: z.string().min(1),
+  learnerPrompt: z.string().min(1),
+  repeatTarget: z.number().int().positive(),
+  completedRepeats: z.number().int().nonnegative(),
+});
+
+export type PracticeLearnerTarget = z.infer<typeof PracticeLearnerTargetSchema>;
+
+export const PracticeAudioReadinessSchema = z.object({
+  assetsReady: z.boolean(),
+  readyCount: z.number().int().nonnegative(),
+  requiredCount: z.number().int().nonnegative(),
+  appAudioState: z.enum(["idle", "playing", "completed", "failed"]),
+  lastEventId: z.string().nullable(),
+  lastEventAt: z.string().nullable(),
+  lastError: z.string().nullable(),
+});
+
+export type PracticeAudioReadiness = z.infer<typeof PracticeAudioReadinessSchema>;
+
+export const PracticeStateCurrentActivitySchema = z.object({
+  id: z.string(),
+  sequenceIndex: z.number().int().nonnegative(),
+  status: ActivityStatusSchema,
+  phase: ActivityPhaseSchema,
+  word: z.string().min(1),
+  activeStepId: z.string().nullable(),
+  activeStepLabel: z.string().nullable(),
+  hintLevel: z.number().int().nonnegative(),
+});
+
+export type PracticeStateCurrentActivity = z.infer<
+  typeof PracticeStateCurrentActivitySchema
+>;
+
+export const PracticeStateHistoryItemSchema = z.object({
+  activityId: z.string(),
+  sequenceIndex: z.number().int().nonnegative(),
+  status: ActivityStatusSchema,
+  phase: ActivityPhaseSchema,
+  word: z.string().min(1),
+  completedAt: z.string().nullable(),
+});
+
+export type PracticeStateHistoryItem = z.infer<
+  typeof PracticeStateHistoryItemSchema
+>;
+
+export const PracticeStateSnapshotSchema = z.object({
+  sessionId: z.string(),
+  stateRevision: z.number().int().nonnegative(),
+  currentActivity: PracticeStateCurrentActivitySchema.nullable(),
+  conductorPhase: PracticeConductorPhaseSchema,
+  learnerTarget: PracticeLearnerTargetSchema.nullable(),
+  audioReadiness: PracticeAudioReadinessSchema,
+  recentHistory: z.array(PracticeStateHistoryItemSchema),
+  nextExpectedAction: PracticeNextExpectedActionSchema,
+});
+
+export type PracticeStateSnapshot = z.infer<typeof PracticeStateSnapshotSchema>;
 
 export const CreateDevProfileRequestSchema = z
   .object({
@@ -125,6 +220,29 @@ export type PrewarmAudioAssetsResponse = z.infer<
   typeof PrewarmAudioAssetsResponseSchema
 >;
 
+export const SessionAppAudioEventRequestSchema = z.object({
+  activityId: z.string().trim().min(1),
+  stateRevision: z.number().int().nonnegative().optional(),
+  sequenceId: z.string().trim().min(1),
+  event: z.enum(["started", "completed", "failed"]),
+  source: z.string().trim().min(1).max(120),
+  label: z.string().trim().min(1).max(120).optional(),
+  error: z.string().trim().min(1).max(240).optional(),
+});
+
+export type SessionAppAudioEventRequest = z.infer<
+  typeof SessionAppAudioEventRequestSchema
+>;
+
+export const SessionAppAudioEventResponseSchema = z.object({
+  ok: z.literal(true),
+  currentState: PracticeStateSnapshotSchema,
+});
+
+export type SessionAppAudioEventResponse = z.infer<
+  typeof SessionAppAudioEventResponseSchema
+>;
+
 export const RealtimeCallResponseSchema = z.object({
   sessionId: z.string(),
   callId: z.string().nullable(),
@@ -136,24 +254,47 @@ export const RealtimeCallResponseSchema = z.object({
 
 export type RealtimeCallResponse = z.infer<typeof RealtimeCallResponseSchema>;
 
+export const PracticeTurnStateSchema = z.enum([
+  "idle",
+  "coach_speaking",
+  "app_audio_playing",
+  "waiting_for_tap",
+  "listening_for_attempt",
+  "processing",
+]);
+
+export type PracticeTurnState = z.infer<typeof PracticeTurnStateSchema>;
+
+const UiPatchAudioStepSchema = z.object({
+  stepId: z.string(),
+  label: z.string().min(1),
+  graphemeIds: z.array(z.string()).min(1),
+  asset: AudioAssetRefSchema,
+});
+
+const UiPatchBaseShape = {
+  sessionId: z.string(),
+  stateRevision: z.number().int().nonnegative().optional(),
+};
+
 export const UiPatchSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("show_activity"),
-    sessionId: z.string(),
+    ...UiPatchBaseShape,
     activity: ActivitySchema,
     debug: ActivityDebugSchema,
     cue: z.string().optional(),
   }),
   z.object({
     kind: z.literal("set_phase"),
-    sessionId: z.string(),
+    ...UiPatchBaseShape,
     activityId: z.string(),
     phase: ActivityPhaseSchema,
     cue: z.string().optional(),
   }),
   z.object({
     kind: z.literal("highlight"),
-    sessionId: z.string(),
+    ...UiPatchBaseShape,
     activityId: z.string(),
     stepId: z.string().nullable(),
     label: z.string().min(1).nullable(),
@@ -163,7 +304,7 @@ export const UiPatchSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("play_audio_and_highlight"),
-    sessionId: z.string(),
+    ...UiPatchBaseShape,
     activityId: z.string(),
     stepId: z.string(),
     label: z.string().min(1),
@@ -172,26 +313,55 @@ export const UiPatchSchema = z.discriminatedUnion("kind", [
     cue: z.string().optional(),
   }),
   z.object({
+    kind: z.literal("play_blend_sequence"),
+    ...UiPatchBaseShape,
+    activityId: z.string(),
+    steps: z.array(UiPatchAudioStepSchema).min(1),
+    cue: z.string().optional(),
+  }),
+  z.object({
+    kind: z.literal("set_turn_state"),
+    ...UiPatchBaseShape,
+    state: PracticeTurnStateSchema,
+    source: z.string().min(1),
+    cue: z.string().optional(),
+  }),
+  z.object({
     kind: z.literal("show_choices"),
-    sessionId: z.string(),
+    ...UiPatchBaseShape,
     choices: z.array(z.string().min(1)),
     cue: z.string().optional(),
   }),
   z.object({
     kind: z.literal("debug_event"),
-    sessionId: z.string(),
+    ...UiPatchBaseShape,
     message: z.string().min(1),
     severity: z.enum(["info", "warning", "error"]).default("info"),
   }),
   z.object({
     kind: z.literal("session_ended"),
-    sessionId: z.string(),
+    ...UiPatchBaseShape,
     session: PracticeSessionSchema,
     cue: z.string().optional(),
   }),
 ]);
 
 export type UiPatch = z.infer<typeof UiPatchSchema>;
+
+export const RealtimeToolResultEnvelopeSchema = z.object({
+  ok: z.boolean(),
+  stateRevision: z.number().int().nonnegative(),
+  currentState: PracticeStateSnapshotSchema,
+  uiPatches: z.array(UiPatchSchema),
+  coachDirective: z.string().min(1),
+  spokenPrompt: z.string().nullable(),
+  staleRequest: z.boolean(),
+  debug: z.record(z.unknown()).optional(),
+});
+
+export type RealtimeToolResultEnvelope = z.infer<
+  typeof RealtimeToolResultEnvelopeSchema
+>;
 
 export const SessionEventSchema = z.object({
   type: z.literal("ui_patch"),

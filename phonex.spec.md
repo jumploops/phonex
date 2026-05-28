@@ -56,6 +56,9 @@ Root workspace for the adult-tested local prototype of the AI-assisted early rea
 ### `debug/` -> [`debug.spec.md`](./debug/debug.spec.md)
 - Purpose: Bug investigation notes captured before implementation fixes.
 
+### `design/` -> [`design.spec.md`](./design/design.spec.md)
+- Purpose: Design notes captured before non-trivial architecture changes.
+
 ### `plan/` -> [`plan.spec.md`](./plan/plan.spec.md)
 - Purpose: Intent docs and milestone implementation plans.
 
@@ -66,7 +69,7 @@ Root workspace for the adult-tested local prototype of the AI-assisted early rea
 
 - External dependencies: Node.js 22+, pnpm 10+, local Postgres 17+.
 - Internal dependencies: Root commands orchestrate `apps/server`, `apps/web`, and internal packages.
-- Important contracts: v0 is adult-test only, uses local Postgres through `DATABASE_URL`, caches generated audio under `data/audio-cache/`, routes Realtime calls and sideband tools through the backend, streams UI patches over local SSE, and does not require Docker for the database.
+- Important contracts: v0 is adult-test only, uses local Postgres through `DATABASE_URL`, caches generated audio under `data/audio-cache/`, routes Realtime calls and current-state sideband tools through the backend, uses session-scoped `stateRevision` to guard guided progression from stale context, uses prototype in-memory conductor state for app-audio lifecycle and repeat progress before Milestone 6 scoring, streams UI patches over local SSE, and does not require Docker for the database.
 
 ## TODOs / Technical Debt
 

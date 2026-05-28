@@ -39,6 +39,12 @@ Initial v0 implementation plan for the Phonex prototype.
 ### `milestone-05-5-practice-polish/`
 - Purpose: Practice polish plan for phonics audio quality, child-legible controls, navigation, stepped blending, tap sounds, and Realtime turn-state coherence.
 
+### `milestone-realtime-guided-progression/`
+- Purpose: Realtime guided progression redesign plan for current-state tools, stale-context guards, override handoff, and prototype advancement.
+
+### `milestone-live-gaps/`
+- Purpose: Realtime live-gap fix plan for clear startup, learner-facing targets, app-audio completion handoff, audio readiness, repeat policy, structured attempt evidence, and conductor diagnostics.
+
 ### `milestone-06-reading-attempt-scoring/`
 - Purpose: Reading attempt scoring implementation plan.
 

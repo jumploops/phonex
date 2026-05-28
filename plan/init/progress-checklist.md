@@ -46,12 +46,34 @@ Use this file as the execution tracker. Keep detailed implementation notes in th
 
 ## Milestone 5.5: Practice Polish
 
-- [ ] Phase 1: audio pronunciation contract
-- [ ] Phase 2: child-legible controls
-- [ ] Phase 3: activity navigation
-- [ ] Phase 4: stepped blending and tap sounds
-- [ ] Phase 5: Realtime turn state and audio arbitration
+- [x] Phase 1: audio pronunciation contract
+- [x] Phase 2: child-legible controls
+- [x] Phase 3: activity navigation
+- [x] Phase 4: stepped blending and tap sounds
+- [x] Phase 5: Realtime turn state and audio arbitration
 - [ ] Phase 6: validation and cleanup
+- [x] Phase 7: audio duration guardrails
+- [ ] Milestone acceptance reviewed
+
+## Milestone: Realtime Guided Progression
+
+- [x] Phase 0: provider contract and preflight
+- [x] Phase 1: practice state snapshot and revision
+- [x] Phase 2: current-state tools and stale guards
+- [x] Phase 3: override handoff
+- [x] Phase 4: prompt and tool schema rewrite
+- [x] Phase 5: advance after success
+- [ ] Phase 6: diagnostics, validation, and cleanup
+- [ ] Milestone acceptance reviewed
+
+## Milestone: Realtime Live Gaps
+
+- [ ] Phase 0: baseline trace and contract check
+- [x] Phase 1: learner-facing state contract
+- [x] Phase 2: audio readiness and post-model handoff
+- [ ] Phase 3: startup and prompt flow
+- [x] Phase 4: attempt evidence and repeat policy
+- [ ] Phase 5: conductor diagnostics and validation
 - [ ] Milestone acceptance reviewed
 
 ## Milestone 6: Reading Attempt Scoring

@@ -143,12 +143,23 @@ export const ActivitySchema = z.object({
 
 export type Activity = z.infer<typeof ActivitySchema>;
 
+export const ActivityNavigationDebugSchema = z.object({
+  direction: z.enum(["current", "next", "previous"]),
+  source: z.enum(["initial", "new", "history", "blocked"]),
+  canGoPrevious: z.boolean(),
+  canGoNext: z.boolean(),
+  message: z.string().optional(),
+});
+
+export type ActivityNavigationDebug = z.infer<typeof ActivityNavigationDebugSchema>;
+
 export const ActivityDebugSchema = z.object({
   sequenceIndex: z.number().int().nonnegative(),
   sequenceLength: z.number().int().positive(),
   progression: z.array(z.string()),
   requiredSkills: z.array(z.string()),
   introducedSkills: z.array(z.string()),
+  navigation: ActivityNavigationDebugSchema.optional(),
 });
 
 export type ActivityDebug = z.infer<typeof ActivityDebugSchema>;

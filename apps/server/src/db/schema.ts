@@ -15,6 +15,7 @@ export const practiceSessions = pgTable("practice_sessions", {
   status: text("status").notNull(),
   mode: text("mode").notNull(),
   realtimeCallId: text("realtime_call_id"),
+  stateRevision: integer("state_revision").notNull().default(0),
   startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
   endedAt: timestamp("ended_at", { withTimezone: true }),
   summaryJson: jsonb("summary_json"),

@@ -14,6 +14,11 @@ Source reference documents for product direction and initial v0 scope.
 - Key exports or entry points: recommended stack, architecture, data model, tools, milestones.
 - Important dependencies: OpenAI documentation links captured at authoring time.
 
+### `openai-realtime-prompting.md`
+- Purpose: Local copy of OpenAI Realtime prompting guidance used for Realtime tutor design decisions.
+- Key exports or entry points: prompt structure, tool behavior, conversation flow, dynamic session updates, long-session state guidance, and unclear-audio handling.
+- Important dependencies: OpenAI Realtime API documentation.
+
 ## Subfolders
 
 No child folders.
@@ -21,7 +26,7 @@ No child folders.
 ## Dependencies / Contracts
 
 - External dependencies: None.
-- Internal dependencies: `plan/init/` derives execution details from these references.
+- Internal dependencies: `plan/init/` and `design/` derive execution details from these references.
 - Important contracts: Reference docs are source material, not current-state implementation specs.
 
 ## TODOs / Technical Debt

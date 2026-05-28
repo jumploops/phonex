@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import { db, checkDatabase } from "../db/client.js";
 import {
@@ -30,6 +30,7 @@ export function serializeSession(session: PracticeSessionRow) {
     status: session.status,
     mode: session.mode,
     realtimeCallId: session.realtimeCallId,
+    stateRevision: session.stateRevision,
     startedAt: session.startedAt.toISOString(),
     endedAt: session.endedAt ? session.endedAt.toISOString() : null,
     summaryJson: session.summaryJson ?? null,
@@ -114,6 +115,24 @@ export async function updatePracticeSessionRealtimeCallId(input: {
   return session;
 }
 
+export async function incrementPracticeStateRevision(
+  sessionId: string,
+): Promise<PracticeSessionRow> {
+  const [session] = await db
+    .update(practiceSessions)
+    .set({
+      stateRevision: sql`${practiceSessions.stateRevision} + 1`,
+    })
+    .where(eq(practiceSessions.id, sessionId))
+    .returning();
+
+  if (!session) {
+    throw new Error(`Session not found: ${sessionId}`);
+  }
+
+  return session;
+}
+
 export async function endPracticeSession(input: {
   reason?: string;
   sessionId: string;
@@ -123,6 +142,7 @@ export async function endPracticeSession(input: {
     .set({
       status: "ended",
       endedAt: new Date(),
+      stateRevision: sql`${practiceSessions.stateRevision} + 1`,
       summaryJson: input.reason ? { reason: input.reason } : null,
     })
     .where(eq(practiceSessions.id, input.sessionId))

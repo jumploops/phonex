@@ -4,6 +4,8 @@ import type {
   HealthResponse,
   PrewarmAudioAssetsResponse,
   RealtimeCallResponse,
+  SessionAppAudioEventRequest,
+  SessionAppAudioEventResponse,
   SessionResponse,
   ToolEventsResponse,
 } from "@phonex/shared/api";
@@ -67,6 +69,16 @@ export function advanceActivity(sessionId: string): Promise<ActivityResponse> {
   );
 }
 
+export function previousActivity(sessionId: string): Promise<ActivityResponse> {
+  return request<ActivityResponse>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/activity/previous`,
+    {
+      method: "POST",
+      body: JSON.stringify({}),
+    },
+  );
+}
+
 export function prewarmActivityAudio(activityId: string): Promise<PrewarmAudioAssetsResponse> {
   return request<PrewarmAudioAssetsResponse>("/api/audio-assets/prewarm", {
     method: "POST",
@@ -82,6 +94,19 @@ export function getToolEvents(sessionId: string): Promise<ToolEventsResponse> {
 
 export function createSessionEventSource(sessionId: string): EventSource {
   return new EventSource(`/api/sessions/${encodeURIComponent(sessionId)}/events`);
+}
+
+export function reportAppAudioEvent(
+  sessionId: string,
+  event: SessionAppAudioEventRequest,
+): Promise<SessionAppAudioEventResponse> {
+  return request<SessionAppAudioEventResponse>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/app-audio-event`,
+    {
+      method: "POST",
+      body: JSON.stringify(event),
+    },
+  );
 }
 
 export async function createRealtimeCall(input: {

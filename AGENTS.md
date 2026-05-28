@@ -228,7 +228,9 @@ GET  /api/sessions/:sessionId
 GET  /api/sessions/:sessionId/activity
 GET  /api/sessions/:sessionId/events
 GET  /api/sessions/:sessionId/tool-events
+POST /api/sessions/:sessionId/app-audio-event
 POST /api/sessions/:sessionId/activity/next
+POST /api/sessions/:sessionId/activity/previous
 GET  /api/activities/:activityId
 GET  /api/audio-assets/:audioAssetId
 POST /api/audio-assets/prewarm

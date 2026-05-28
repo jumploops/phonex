@@ -36,7 +36,9 @@ The `ca` blend should model short-`a` CVC blending, not an isolated `cuh` or let
 
 Prefer a small sound-rendering module in `packages/phonics` over ad hoc strings in `apps/server/src/services/audio.ts`.
 
-Working decision: keep this simple before Milestone 7. We only need better sounds for the prototype words. That may mean giving TTS explicit cue text and instructions, such as using `kuh` or a clearer /k/ instruction for `c` in the context of `cat`, and using a short-`a` blend cue for `ca`.
+Working decision: keep this simple before Milestone 7. We only need better sounds for the prototype words. The source-of-truth phoneme notation is IPA on the grapheme plan. TTS input text is not the phoneme spelling; it is only a practical generation cue.
+
+Follow-up decision after manual review: stop consonant TTS cues should not use written `uh` forms such as `tuh`, `puh`, or `kuh` because those can produce an extra vowel. Use the consonant letter as the direct cue and put the exact IPA/no-vowel rule in the instructions. This may still be imperfect with generated speech, so stop consonants remain a required manual review set before relying on them for learner scoring.
 
 Likely output shape:
 

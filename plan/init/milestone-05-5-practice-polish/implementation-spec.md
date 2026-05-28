@@ -27,6 +27,7 @@ This milestone focuses on making the prototype feel coherent for a beginning rea
 | Realtime voice and button-triggered audio overlap or interrupt each other | [Phase 5](./phase-5-realtime-turn-state-and-audio-arbitration.md) |
 | Realtime should guide the learner through what to do next | [Phase 5](./phase-5-realtime-turn-state-and-audio-arbitration.md) |
 | UI should clearly show waiting/listening/speaking state | [Phase 5](./phase-5-realtime-turn-state-and-audio-arbitration.md) |
+| A generated phoneme clip can be far too long, such as a stretched 14-second short-a sound | [Phase 7](./phase-7-audio-duration-guardrails.md) |
 
 ## End State
 
@@ -58,6 +59,7 @@ This milestone focuses on making the prototype feel coherent for a beginning rea
 4. [Stepped Blending And Tap Sounds](./phase-4-stepped-blending-and-tap-sounds.md)
 5. [Realtime Turn State And Audio Arbitration](./phase-5-realtime-turn-state-and-audio-arbitration.md)
 6. [Validation And Cleanup](./phase-6-validation-and-cleanup.md)
+7. [Audio Duration Guardrails](./phase-7-audio-duration-guardrails.md)
 
 ## Larger Refactor Callouts
 
@@ -120,9 +122,12 @@ Working decisions:
 - Keep context-dependent grapheme sounds simple before Milestone 7; focus on better TTS prompts/inputs for prototype seed words.
 - Allow child-initiated tapping/audio to interrupt or defer Realtime speech; the tutor should resume guidance afterward.
 - Do not add push-to-talk for v0; use the turn-state machine, while preserving a path for students who get stuck or ask questions.
-- Remaining: define the exact debug-label toggle behavior.
-- Remaining: define how Realtime interruption/defer is implemented with available Realtime events.
-- Remaining: define whether automated blend playback is one new tool/patch or a sequence of existing `play_phonics_asset` calls.
+- Implemented: the debug-label toggle shows optional action labels, target IDs, and extra on-surface state while the debug panel remains the detailed source of truth.
+- Implemented: child-triggered cached app audio suppresses the remote Realtime audio element locally while the app sound or automated sequence is playing.
+- Implemented: automated blend playback uses one `play_blend_sequence` tool and one `play_blend_sequence` UI patch, so the browser can highlight/play the sequence in order.
+- Remaining: manually review regenerated TTS clips for the required seed-word sample set.
+- Remaining: revisit previous-navigation reactivation semantics when Milestone 6 attempt rows exist.
+- Implemented: generated MP3s are measured before cache insert, overlong clips are rejected/retried, accepted clips store `durationMs`, and the audio plan version was bumped.
 
 ## Acceptance Criteria
 
@@ -133,4 +138,5 @@ Working decisions:
 - Tapping graphemes plays current-word sound assets or a clear fallback.
 - Realtime can guide a model-then-copy flow and trigger automated sound/highlight sequences.
 - Realtime state is visible, and child-triggered app audio has predictable priority over tutor speech.
+- Bad generated clips are rejected before cache insert, and accepted clips persist measured duration.
 - Remaining unanswered questions are documented before Milestone 6 starts.

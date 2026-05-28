@@ -1,17 +1,15 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { access, mkdir, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { seedWordPlanByNormalized } from "@phonex/phonics";
+import { audioRenderTargetsForWordPlan, seedWordPlanByNormalized } from "@phonex/phonics";
 import {
   AudioAssetRefSchema,
   WordPlanSchema,
   type AudioAssetKind,
   type AudioAssetRef,
-  type BlendStep,
-  type GraphemePlan,
   type WordPlan,
 } from "@phonex/shared/phonics";
 import { eq } from "drizzle-orm";
@@ -24,9 +22,18 @@ const currentFile = fileURLToPath(import.meta.url);
 const repoRoot = resolve(dirname(currentFile), "../../../..");
 const audioCacheRoot = resolve(repoRoot, "data/audio-cache");
 
-const AUDIO_PLAN_VERSION = "phonex-audio-plan-v1";
+const AUDIO_PLAN_VERSION = "phonex-audio-plan-v4";
 const AUDIO_RESPONSE_FORMAT = "mp3";
 const AUDIO_MIME_TYPE = "audio/mpeg";
+
+const MAX_AUDIO_DURATION_MS: Record<AudioAssetKind, number> = {
+  phoneme_demo: 2500,
+  blend_demo: 4000,
+  word_demo: 5000,
+  coach_prompt: 5000,
+  success_prompt: 3500,
+  hint_prompt: 3500,
+};
 
 type AudioCacheStatus = "hit" | "generated" | "regenerated";
 
@@ -46,6 +53,12 @@ type PrewarmResult = {
   kind: AudioAssetKind;
   status: AudioCacheStatus;
   asset: AudioAssetRef;
+};
+
+type GeneratedAudio = {
+  buffer: Buffer;
+  descriptor: AudioRequestDescriptor;
+  durationMs: number;
 };
 
 export type PrewarmAudioResult = {
@@ -156,13 +169,8 @@ export async function getAvailableAudioAssetRefsForWordPlan(
   const refs: AudioAssetRef[] = [];
 
   for (const descriptor of audioDescriptorsForWordPlan(wordPlan)) {
-    const cacheKey = makeAudioCacheKey(descriptor);
-    const existing = await db.query.audioAssets.findFirst({
-      where: eq(audioAssets.cacheKey, cacheKey),
-    });
-
+    const existing = await findUsableCachedAudioAsset(descriptor);
     if (!existing) continue;
-    if (!(await fileExists(absoluteAudioPathForAsset(existing)))) continue;
 
     refs.push(serializeAudioAssetRef(existing, descriptor));
   }
@@ -190,120 +198,61 @@ export async function openAudioAssetStream(
 }
 
 function audioDescriptorsForWordPlan(wordPlan: WordPlan): AudioRequestDescriptor[] {
-  return wordPlan.blendSteps.map((step) => descriptorForBlendStep(wordPlan, step));
-}
-
-function descriptorForBlendStep(
-  wordPlan: WordPlan,
-  step: BlendStep,
-): AudioRequestDescriptor {
-  const grapheme = graphemeForStep(wordPlan, step);
-
-  return {
-    stepId: step.id,
-    label: step.label,
-    kind: step.audioAssetKind,
+  return audioRenderTargetsForWordPlan(wordPlan).map((target) => ({
+    stepId: target.targetId,
+    label: target.displayLabel,
+    kind: target.kind,
     model: env.OPENAI_TTS_MODEL,
     voice: env.OPENAI_TTS_VOICE,
-    inputText: inputTextForStep(wordPlan, step, grapheme),
-    instructions: instructionsForStep(wordPlan, step, grapheme),
-  };
-}
-
-function graphemeForStep(wordPlan: WordPlan, step: BlendStep): GraphemePlan {
-  const graphemeId = step.graphemeIds[step.graphemeIds.length - 1];
-  const grapheme = wordPlan.graphemes.find((candidate) => candidate.id === graphemeId);
-
-  if (!grapheme) {
-    throw new AudioInputError(`Step ${step.id} references an unknown grapheme.`);
-  }
-
-  return grapheme;
-}
-
-function inputTextForStep(
-  wordPlan: WordPlan,
-  step: BlendStep,
-  grapheme: GraphemePlan,
-): string {
-  if (step.audioAssetKind === "word_demo") return wordPlan.displayWord;
-  if (step.audioAssetKind === "blend_demo") return step.label;
-
-  const phonemeInputs: Partial<Record<string, string>> = {
-    AE: "aaa",
-    F: "ffff",
-    M: "mmmm",
-    N: "nnnn",
-    R: "rrrr",
-    S: "ssss",
-  };
-
-  return phonemeInputs[grapheme.phonemeKey] ?? grapheme.text;
-}
-
-function instructionsForStep(
-  wordPlan: WordPlan,
-  step: BlendStep,
-  grapheme: GraphemePlan,
-): string {
-  if (step.audioAssetKind === "word_demo") {
-    return `Say only the word "${wordPlan.displayWord}" once, clearly and warmly for early reading practice.`;
-  }
-
-  if (step.audioAssetKind === "blend_demo") {
-    return `Say only the blended phonics sound "${step.label}" once. Keep it smooth and do not add extra words.`;
-  }
-
-  if (grapheme.soundType === "stop") {
-    return `Say only the quick ${grapheme.ipa} phonics sound. Do not say the letter name and do not add a vowel after it.`;
-  }
-
-  return `Say only the ${grapheme.ipa} phonics sound, gently stretched for early reading practice. Do not say the letter name or any extra words.`;
+    inputText: target.inputText,
+    instructions: target.instructions,
+  }));
 }
 
 async function getOrCreateAudioAsset(
   descriptor: AudioRequestDescriptor,
 ): Promise<{ asset: AudioAssetRow; status: AudioCacheStatus }> {
-  const cacheKey = makeAudioCacheKey(descriptor);
-  const relativeFilePath = relativeAudioFilePath(cacheKey);
-  const absoluteFilePath = resolve(repoRoot, relativeFilePath);
-  const existing = await db.query.audioAssets.findFirst({
-    where: eq(audioAssets.cacheKey, cacheKey),
-  });
-
-  if (existing && (await fileExists(absoluteAudioPathForAsset(existing)))) {
+  const existing = await findUsableCachedAudioAsset(descriptor);
+  if (existing) {
     return { asset: existing, status: "hit" };
   }
 
-  const audioBuffer = await generateSpeechMp3(descriptor);
+  const generated = await generateValidatedSpeechMp3(descriptor);
+  const cacheKey = makeAudioCacheKey(generated.descriptor);
+  const relativeFilePath = relativeAudioFilePath(cacheKey);
+  const absoluteFilePath = resolve(repoRoot, relativeFilePath);
+  const existingForKey = await db.query.audioAssets.findFirst({
+    where: eq(audioAssets.cacheKey, cacheKey),
+  });
+
   await mkdir(dirname(absoluteFilePath), { recursive: true });
-  await writeFile(absoluteFilePath, audioBuffer);
+  await writeFile(absoluteFilePath, generated.buffer);
 
   const [asset] = await db
     .insert(audioAssets)
     .values({
-      id: existing?.id ?? `aud_${randomUUID()}`,
+      id: existingForKey?.id ?? `aud_${randomUUID()}`,
       cacheKey,
-      kind: descriptor.kind,
-      model: descriptor.model,
-      voice: descriptor.voice,
-      inputText: descriptor.inputText,
-      instructions: descriptor.instructions,
+      kind: generated.descriptor.kind,
+      model: generated.descriptor.model,
+      voice: generated.descriptor.voice,
+      inputText: generated.descriptor.inputText,
+      instructions: generated.descriptor.instructions,
       filePath: relativeFilePath,
       mimeType: AUDIO_MIME_TYPE,
-      durationMs: null,
+      durationMs: generated.durationMs,
     })
     .onConflictDoUpdate({
       target: audioAssets.cacheKey,
       set: {
-        kind: descriptor.kind,
-        model: descriptor.model,
-        voice: descriptor.voice,
-        inputText: descriptor.inputText,
-        instructions: descriptor.instructions,
+        kind: generated.descriptor.kind,
+        model: generated.descriptor.model,
+        voice: generated.descriptor.voice,
+        inputText: generated.descriptor.inputText,
+        instructions: generated.descriptor.instructions,
         filePath: relativeFilePath,
         mimeType: AUDIO_MIME_TYPE,
-        durationMs: null,
+        durationMs: generated.durationMs,
       },
     })
     .returning();
@@ -312,7 +261,96 @@ async function getOrCreateAudioAsset(
     throw new Error("Failed to persist audio asset metadata.");
   }
 
-  return { asset, status: existing ? "regenerated" : "generated" };
+  return { asset, status: existingForKey ? "regenerated" : "generated" };
+}
+
+async function findUsableCachedAudioAsset(
+  descriptor: AudioRequestDescriptor,
+): Promise<AudioAssetRow | undefined> {
+  for (const candidate of audioGenerationDescriptors(descriptor)) {
+    const cacheKey = makeAudioCacheKey(candidate);
+    const existing = await db.query.audioAssets.findFirst({
+      where: eq(audioAssets.cacheKey, cacheKey),
+    });
+
+    if (!existing) continue;
+    if (!(await fileExists(absoluteAudioPathForAsset(existing)))) continue;
+
+    const durationMs = existing.durationMs ?? (await estimateCachedAudioDuration(existing));
+    if (durationMs === null) continue;
+    if (durationMs > maxDurationMsForKind(existing.kind)) continue;
+
+    if (existing.durationMs === null) {
+      const [updated] = await db
+        .update(audioAssets)
+        .set({ durationMs })
+        .where(eq(audioAssets.id, existing.id))
+        .returning();
+
+      if (updated) return updated;
+    }
+
+    return existing;
+  }
+
+  return undefined;
+}
+
+async function estimateCachedAudioDuration(asset: AudioAssetRow): Promise<number | null> {
+  const file = await readFile(absoluteAudioPathForAsset(asset));
+  return estimateMp3DurationMs(file);
+}
+
+async function generateValidatedSpeechMp3(
+  descriptor: AudioRequestDescriptor,
+): Promise<GeneratedAudio> {
+  const maxDurationMs = maxDurationMsForKind(descriptor.kind);
+  let lastDurationMs: number | null = null;
+
+  for (const candidate of audioGenerationDescriptors(descriptor)) {
+    const buffer = await generateSpeechMp3(candidate);
+    const durationMs = estimateMp3DurationMs(buffer);
+
+    if (durationMs === null) {
+      throw new AudioProviderError(
+        `Could not measure generated ${candidate.kind} audio duration for "${candidate.label}". Audio was not cached.`,
+      );
+    }
+
+    if (durationMs <= maxDurationMs) {
+      return {
+        buffer,
+        descriptor: candidate,
+        durationMs,
+      };
+    }
+
+    lastDurationMs = durationMs;
+  }
+
+  throw new AudioProviderError(
+    `Generated ${descriptor.kind} audio for "${descriptor.label}" was too long after retry: ${lastDurationMs ?? "unknown"} ms > ${maxDurationMs} ms. Audio was not cached.`,
+  );
+}
+
+function audioGenerationDescriptors(
+  descriptor: AudioRequestDescriptor,
+): AudioRequestDescriptor[] {
+  return [descriptor, strictRetryDescriptor(descriptor)];
+}
+
+function strictRetryDescriptor(descriptor: AudioRequestDescriptor): AudioRequestDescriptor {
+  return {
+    ...descriptor,
+    instructions:
+      `${descriptor.instructions} ` +
+      `Strict retry: keep the entire clip under ${maxDurationMsForKind(descriptor.kind)} milliseconds. ` +
+      "Say it once only. Do not sing, hold, repeat, trail off, or add silence.",
+  };
+}
+
+function maxDurationMsForKind(kind: AudioAssetKind): number {
+  return MAX_AUDIO_DURATION_MS[kind] ?? 3000;
 }
 
 async function generateSpeechMp3(descriptor: AudioRequestDescriptor): Promise<Buffer> {
@@ -437,6 +475,123 @@ function absoluteAudioPathForAsset(asset: AudioAssetRow): string {
   }
 
   return absolutePath;
+}
+
+function estimateMp3DurationMs(buffer: Buffer): number | null {
+  let offset = skipId3v2Header(buffer);
+  let frameCount = 0;
+  let sampleCount = 0;
+  let sampleRate = 0;
+
+  while (offset + 4 <= buffer.length) {
+    const frame = parseMp3FrameHeader(buffer, offset);
+
+    if (!frame) {
+      offset += 1;
+      continue;
+    }
+
+    frameCount += 1;
+    sampleCount += frame.samplesPerFrame;
+    sampleRate = frame.sampleRate;
+    offset += frame.frameSize;
+  }
+
+  if (frameCount === 0 || sampleRate === 0) return null;
+
+  return Math.round((sampleCount / sampleRate) * 1000);
+}
+
+function skipId3v2Header(buffer: Buffer): number {
+  if (buffer.length < 10 || buffer.toString("latin1", 0, 3) !== "ID3") return 0;
+
+  const size =
+    (((buffer[6] ?? 0) & 0x7f) << 21) |
+    (((buffer[7] ?? 0) & 0x7f) << 14) |
+    (((buffer[8] ?? 0) & 0x7f) << 7) |
+    ((buffer[9] ?? 0) & 0x7f);
+  const hasFooter = Boolean((buffer[5] ?? 0) & 0x10);
+
+  return 10 + size + (hasFooter ? 10 : 0);
+}
+
+function parseMp3FrameHeader(
+  buffer: Buffer,
+  offset: number,
+): { frameSize: number; sampleRate: number; samplesPerFrame: number } | null {
+  const b0 = buffer[offset];
+  const b1 = buffer[offset + 1];
+  const b2 = buffer[offset + 2];
+
+  if (b0 === undefined || b1 === undefined || b2 === undefined) return null;
+  if (b0 !== 0xff || (b1 & 0xe0) !== 0xe0) return null;
+
+  const versionBits = (b1 >> 3) & 0x03;
+  const layerBits = (b1 >> 1) & 0x03;
+  const bitrateIndex = (b2 >> 4) & 0x0f;
+  const sampleRateIndex = (b2 >> 2) & 0x03;
+  const padding = (b2 >> 1) & 0x01;
+
+  if (versionBits === 0x01 || layerBits === 0 || bitrateIndex === 0 || bitrateIndex === 0x0f) {
+    return null;
+  }
+  if (sampleRateIndex === 0x03) return null;
+
+  const version: 1 | 2 | 2.5 =
+    versionBits === 0x03 ? 1 : versionBits === 0x02 ? 2 : 2.5;
+  const layer: 1 | 2 | 3 = layerBits === 0x03 ? 1 : layerBits === 0x02 ? 2 : 3;
+  const sampleRate = sampleRateForVersion(version, sampleRateIndex);
+  const bitrateKbps = bitrateForFrame(version, layer, bitrateIndex);
+  if (!sampleRate || !bitrateKbps) return null;
+
+  const samplesPerFrame = samplesPerMp3Frame(version, layer);
+  const frameSize =
+    layer === 1
+      ? Math.floor(((12 * bitrateKbps * 1000) / sampleRate + padding) * 4)
+      : Math.floor(
+          (((layer === 3 && version !== 1 ? 72 : 144) * bitrateKbps * 1000) /
+            sampleRate) +
+            padding,
+        );
+
+  if (frameSize <= 4) return null;
+
+  return {
+    frameSize,
+    sampleRate,
+    samplesPerFrame,
+  };
+}
+
+function sampleRateForVersion(version: 1 | 2 | 2.5, index: number): number {
+  const rates = {
+    1: [44100, 48000, 32000],
+    2: [22050, 24000, 16000],
+    2.5: [11025, 12000, 8000],
+  } as const;
+
+  return rates[version][index] ?? 0;
+}
+
+function bitrateForFrame(version: 1 | 2 | 2.5, layer: 1 | 2 | 3, index: number): number {
+  const mpeg1 = {
+    1: [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],
+    2: [0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384],
+    3: [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
+  } as const;
+  const mpeg2 = {
+    1: [0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256],
+    2: [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+    3: [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+  } as const;
+
+  return (version === 1 ? mpeg1[layer] : mpeg2[layer])[index] ?? 0;
+}
+
+function samplesPerMp3Frame(version: 1 | 2 | 2.5, layer: 1 | 2 | 3): number {
+  if (layer === 1) return 384;
+  if (layer === 2) return 1152;
+  return version === 1 ? 1152 : 576;
 }
 
 async function fileExists(path: string): Promise<boolean> {
